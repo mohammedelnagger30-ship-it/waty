@@ -73,6 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (previous) await previous.promise.catch(() => {});
     if (userRef.current?.id !== userId) return;
 
+    setSyncStatus('syncing');
+    setError(null);
     const promise = (async () => {
       try {
         const result = await syncAccount(userId);

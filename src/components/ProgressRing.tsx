@@ -1,14 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import Animated, {
-  Easing,
-  useAnimatedProps,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 import { useTheme } from '@/src/context';
-import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { typography } from '@/src/theme';
 
 interface ProgressRingProps {
@@ -19,10 +12,11 @@ interface ProgressRingProps {
   color?: string;
 }
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const RING_TIMING = { duration: 450, easing: Easing.out(Easing.cubic) };
-
-export function ProgressRing({
+/**
+ * Static SVG ring. Reanimated worklets and animated SVG strokes forced a
+ * native redraw on every frame, which stalled tab switches on the tablet.
+ */
+export const ProgressRing = React.memo(function ProgressRing({
   progress,
   size = 120,
   strokeWidth = 10,
@@ -30,27 +24,25 @@ export function ProgressRing({
   color,
 }: ProgressRingProps) {
   const { theme } = useTheme();
-  const reduced = useReducedMotion();
   const ringRadius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * ringRadius;
   const center = size / 2;
   const value = Math.max(0, Math.min(100, progress));
-  const animatedProgress = useSharedValue(value);
-
-  useEffect(() => {
-    animatedProgress.value = reduced ? value : withTiming(value, RING_TIMING);
-  }, [value, reduced, animatedProgress]);
+  const offset = circumference - (value / 100) * circumference;
 
   // Reaching 100% flips the ring and the number to the success color and adds
   // a soft outer glow, making completion immediately visible.
   const complete = value >= 100;
   const ringColor = complete ? theme.success : color ?? theme.primary[500];
-  const ringProps = useAnimatedProps<{ strokeDashoffset: number }>(() => ({
-    strokeDashoffset: circumference - (animatedProgress.value / 100) * circumference,
-  }));
 
   return (
-    <View style={[styles.container, { width: size, height: size }]}>
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(value) }}
+      style={[styles.container, { width: size, height: size }]}
+    >
       <Svg width={size} height={size}>
         <Circle
           cx={center}
@@ -60,7 +52,7 @@ export function ProgressRing({
           strokeWidth={strokeWidth}
           fill="none"
         />
-        <AnimatedCircle
+        <Circle
           cx={center}
           cy={center}
           r={ringRadius}
@@ -68,20 +60,22 @@ export function ProgressRing({
           strokeWidth={strokeWidth + 2}
           strokeOpacity={0.22}
           strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
           fill="none"
           transform={`rotate(-90 ${center} ${center})`}
-          animatedProps={ringProps}
         />
-        <AnimatedCircle
+        <Circle
           cx={center}
           cy={center}
           r={ringRadius}
           stroke={ringColor}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
           fill="none"
           transform={`rotate(-90 ${center} ${center})`}
-          animatedProps={ringProps}
         />
       </Svg>
       <View style={styles.labelContainer}>
@@ -104,7 +98,7 @@ export function ProgressRing({
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

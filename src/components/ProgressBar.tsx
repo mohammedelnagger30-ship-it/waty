@@ -1,8 +1,5 @@
-import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/src/context';
-import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 
 interface ProgressBarProps {
   progress: number; // 0-100
@@ -11,26 +8,15 @@ interface ProgressBarProps {
   trackColor?: string;
 }
 
-const AnimatedView = Animated.createAnimatedComponent(View);
-
+/**
+ * Static progress bar. Animating every bar in a long list kept the UI thread
+ * busy on low-end devices; the fill now paints directly from its value.
+ */
 export function ProgressBar({ progress, color, height = 8, trackColor }: ProgressBarProps) {
   const { theme } = useTheme();
-  const reduced = useReducedMotion();
-  const [trackWidth, setTrackWidth] = useState(0);
   const value = Math.max(0, Math.min(100, progress));
-  const fill = useSharedValue(value);
-
-  useEffect(() => {
-    fill.value = reduced ? value : withTiming(value, { duration: 350, easing: Easing.out(Easing.cubic) });
-  }, [value, reduced, fill]);
-
-  // A completed bar becomes green with a soft glow; the fill itself animates.
   const complete = value >= 100;
   const barColor = complete ? theme.success : color ?? theme.primary[500];
-
-  const fillStyle = useAnimatedStyle(() => ({
-    width: (trackWidth * fill.value) / 100,
-  }));
 
   return (
     <View
@@ -42,23 +28,22 @@ export function ProgressBar({ progress, color, height = 8, trackColor }: Progres
           borderRadius: height / 2,
         },
       ]}
-      onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
     >
-      <AnimatedView
+      <View
         style={[
           styles.fill,
           {
+            width: `${value}%`,
             backgroundColor: barColor,
             borderRadius: height / 2,
             shadowColor: theme.success,
             shadowOpacity: complete ? 0.5 : 0,
             shadowRadius: complete ? 9 : 0,
           },
-          fillStyle,
         ]}
       >
         <View style={styles.sheen} />
-      </AnimatedView>
+      </View>
     </View>
   );
 }

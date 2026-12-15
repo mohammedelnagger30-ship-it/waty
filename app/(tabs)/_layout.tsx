@@ -1,25 +1,29 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Tabs } from 'expo-router';
-import { StyleSheet, View, Platform } from 'react-native';
+import { StyleSheet, Text, View, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Calendar, CheckSquare, Target, BarChart3, Settings as SettingsIcon } from 'lucide-react-native';
+import {
+  Calendar,
+  CalendarDays,
+  CheckSquare,
+  MoreHorizontal,
+} from 'lucide-react-native';
 import { useTheme } from '@/src/context';
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { settingsRepository, subscribeToSettings } from '@/src/storage';
 import type { Settings } from '@/src/storage/entities';
-import { spacing, iconSize, iconStroke, useResponsive } from '@/src/theme';
+import { spacing, iconSize, iconStroke, typography, useResponsive } from '@/src/theme';
 
 const TAB_DEFS = [
   { name: 'index', icon: Calendar, label: 'tab.today' },
   { name: 'tasks', icon: CheckSquare, label: 'tab.tasks' },
-  { name: 'plans', icon: Target, label: 'tab.plans' },
-  { name: 'stats', icon: BarChart3, label: 'tab.stats' },
-  { name: 'settings', icon: SettingsIcon, label: 'tab.settings' },
-] as const satisfies ReadonlyArray<{
+  { name: 'calendar', icon: CalendarDays, label: 'tab.calendar' },
+  { name: 'more', icon: MoreHorizontal, label: 'tab.more' },
+] as const satisfies readonly {
   name: string;
   icon: typeof Calendar;
   label: TranslationKey;
-}>;
+}[];
 
 type TabIconProps = {
   Icon: typeof Calendar;
@@ -36,10 +40,7 @@ function TabIcon({ Icon, focused, color, activeColor }: TabIconProps) {
       style={[
         styles.iconWrap,
         responsive.isWide && styles.iconWrapWide,
-        focused && {
-          backgroundColor: activeColor + '1C',
-          borderColor: activeColor + '33',
-        },
+        focused && { backgroundColor: activeColor + '18' },
       ]}
     >
       <Icon
@@ -66,6 +67,7 @@ export default function TabLayout() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const responsive = useResponsive();
+  const activeColor = theme.primary[500];
   const [tabOrder, setTabOrder] = useState<string[]>(TAB_DEFS.map((tab) => tab.name));
 
   // Settings change often (theme, language, notifications). Only update when
@@ -85,8 +87,7 @@ export default function TabLayout() {
     return unsubscribe;
   }, [applyTabOrder]);
 
-  // Stable icon renderers: a new anonymous component type would remount all
-  // five tab icons on every layout re-render.
+  // Stable icon renderers: a new anonymous component type would remount tab icons.
   const tabIcons = useMemo(() => {
     const icons = {} as Record<
       string,
@@ -94,11 +95,11 @@ export default function TabLayout() {
     >;
     TAB_DEFS.forEach((tab) => {
       icons[tab.name] = ({ focused, color }) => (
-        <TabIcon Icon={tab.icon} focused={focused} color={color} activeColor={theme.primary[500]} />
+        <TabIcon Icon={tab.icon} focused={focused} color={color} activeColor={activeColor} />
       );
     });
     return icons;
-  }, [theme.primary[500]]);
+  }, [activeColor]);
 
   const orderedTabs = useMemo(
     () => [...TAB_DEFS].sort((a, b) => tabOrder.indexOf(a.name) - tabOrder.indexOf(b.name)),
@@ -110,22 +111,32 @@ export default function TabLayout() {
       headerShown: false,
       tabBarActiveTintColor: theme.tab.active,
       tabBarInactiveTintColor: theme.tab.inactive,
-      tabBarAllowFontScaling: false,
-      tabBarShowLabel: false,
+      tabBarAllowFontScaling: true,
+      tabBarShowLabel: true,
       tabBarStyle: {
         backgroundColor: theme.tab.background,
-        borderTopColor: theme.border,
-        borderTopWidth: 1,
+        borderTopColor: 'transparent',
+        borderTopWidth: 0,
         height:
-          (Platform.OS === 'ios' ? 64 : 56) +
+          (Platform.OS === 'ios' ? 76 : 72) +
           (responsive.isWide ? 8 : 0) +
           Math.max(insets.bottom, 0),
         paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 8 : 4),
-        paddingTop: 4,
-        paddingHorizontal: spacing.xs,
+        paddingTop: 6,
+        paddingHorizontal: spacing.sm,
+        shadowColor: theme.shadow.colorStrong,
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: theme.isDark ? 0.18 : 0.05,
+        shadowRadius: 12,
+        elevation: 12,
+      },
+      tabBarLabelStyle: {
+        fontFamily: typography.fontFamily,
+        fontSize: typography.sizes.xs,
+        marginTop: 0,
       },
       tabBarIconStyle: {
-        marginBottom: 0,
+        marginBottom: -2,
       },
     }),
     [theme, insets.bottom, responsive.isWide],
@@ -141,6 +152,17 @@ export default function TabLayout() {
             options={{
               title: t(tab.label),
               tabBarIcon: tabIcons[tab.name],
+              tabBarLabel: ({ color }) => (
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                  allowFontScaling
+                  style={{ color, fontFamily: typography.fontFamily, fontSize: typography.sizes.xs }}
+                >
+                  {t(tab.label)}
+                </Text>
+              ),
             }}
           />
         ))}
@@ -150,6 +172,10 @@ export default function TabLayout() {
             href: null,
           }}
         />
+        <Tabs.Screen name="projects" options={{ href: null }} />
+        <Tabs.Screen name="plans" options={{ href: null }} />
+        <Tabs.Screen name="stats" options={{ href: null }} />
+        <Tabs.Screen name="settings" options={{ href: null }} />
       </Tabs>
     </View>
   );
@@ -162,9 +188,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 48,
     height: 30,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

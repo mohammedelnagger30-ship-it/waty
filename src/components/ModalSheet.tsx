@@ -3,13 +3,13 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
-  ModalProps,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
+  type ModalProps,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -20,11 +20,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/context';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { haptics } from '@/src/utils/haptics';
-import { spacing, typography, radius, useResponsive } from '@/src/theme';
+import { spacing, typography, radius, elevation, shadow, useResponsive } from '@/src/theme';
+import { useI18n } from '@/src/i18n';
 
 interface ModalSheetProps
   extends Omit<
@@ -74,6 +76,7 @@ export function ModalSheet(props: ModalSheetProps) {
  */
 function ModalSheetContent({ children, visible, onClose, title, onExited, ...modalProps }: ModalSheetContentProps) {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const responsive = useResponsive();
@@ -214,6 +217,8 @@ function ModalSheetContent({ children, visible, onClose, title, onExited, ...mod
       <AnimatedPressable
         style={[styles.overlay, { backgroundColor: theme.overlay }, overlayStyle]}
         onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.close')}
       >
         <AnimatedPressable
           style={[
@@ -221,8 +226,12 @@ function ModalSheetContent({ children, visible, onClose, title, onExited, ...mod
             {
               backgroundColor: theme.surface,
               shadowColor: theme.shadow.colorStrong,
-              borderTopLeftRadius: radius.xl,
-              borderTopRightRadius: radius.xl,
+              shadowOffset: { width: 0, height: -shadow.modal.offsetY },
+              shadowOpacity: shadow.modal.opacity,
+              shadowRadius: shadow.modal.radius,
+              elevation: elevation.modal,
+              borderTopLeftRadius: radius.sheet,
+              borderTopRightRadius: radius.sheet,
               // On tablets, keep forms at a readable width instead of
               // stretching every field across the whole screen.
               alignSelf: 'center' as const,
@@ -259,11 +268,25 @@ function ModalSheetContent({ children, visible, onClose, title, onExited, ...mod
           </GestureDetector>
 
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.content}>
-            {title && (
-              <Text style={[styles.title, { color: theme.text.primary, fontFamily: typography.fontFamilyBold }]}>
-                {title}
-              </Text>
-            )}
+            <View style={styles.header}>
+              {title ? (
+                <Text style={[styles.title, { color: theme.text.primary, fontFamily: typography.fontFamilyBold }]}>
+                  {title}
+                </Text>
+              ) : <View style={styles.titleSpacer} />}
+              <Pressable
+                onPress={onClose}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+                style={({ pressed }) => [
+                  styles.closeButton,
+                  { backgroundColor: pressed ? theme.surfaceTertiary : theme.surfaceSecondary },
+                ]}
+              >
+                <X size={20} color={theme.text.secondary} />
+              </Pressable>
+            </View>
             {children}
           </KeyboardAvoidingView>
         </AnimatedPressable>
@@ -281,10 +304,6 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
     overflow: 'hidden',
     paddingTop: spacing.sm,
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 10,
   },
   handleArea: {
     width: '100%',
@@ -307,6 +326,24 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.sizes.xl,
+    flex: 1,
+  },
+  header: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
     marginBottom: spacing.md,
+  },
+  titleSpacer: {
+    flex: 1,
+  },
+  closeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -13,7 +13,24 @@ export const radius = {
   lg: 16,
   xl: 24,
   xxl: 32,
+  interactive: 12,
+  surface: 16,
+  sheet: 24,
   pill: 999,
+} as const;
+
+/** Shared depth levels for surfaces, floating controls, and modal sheets. */
+export const elevation = {
+  surface: 1,
+  floating: 4,
+  modal: 8,
+} as const;
+
+/** Shadow geometry and opacity paired with the elevation scale above. */
+export const shadow = {
+  surface: { offsetY: 2, opacity: 0.06, radius: 8 },
+  floating: { offsetY: 4, opacity: 0.18, radius: 10 },
+  modal: { offsetY: 8, opacity: 0.2, radius: 16 },
 } as const;
 
 /** Canonical icon sizes so every screen reads at the same visual weight. */

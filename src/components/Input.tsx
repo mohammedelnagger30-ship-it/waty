@@ -41,7 +41,7 @@ export function Input({
         style={[
           styles.inputContainer,
           {
-            backgroundColor: theme.surfaceSecondary,
+            backgroundColor: theme.isDark ? theme.surfaceSecondary : '#FAFBFD',
             borderColor: error ? theme.error : theme.border,
             borderRadius: radius.md,
           },

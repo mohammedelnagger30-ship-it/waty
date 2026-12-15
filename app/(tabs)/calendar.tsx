@@ -11,6 +11,7 @@ import { FAB } from '@/src/components/FAB';
 import { Task } from '@/src/storage/entities';
 import { taskRepository } from '@/src/storage';
 import { formatDateDisplay } from '@/src/utils/taskUtils';
+import { QuickAddModal } from '@/src/components/QuickAddModal';
 
 function getMonthDays(year: number, month: number) {
   const first = new Date(year, month, 1);
@@ -45,6 +46,7 @@ export default function CalendarScreen() {
     return { year: now.getFullYear(), month: now.getMonth() };
   });
   const [selected, setSelected] = useState<string | null>(null);
+  const [quickAddVisible, setQuickAddVisible] = useState(false);
 
   useEffect(() => {
     taskRepository.getAll().then(setTasks).catch(() => {});
@@ -80,6 +82,13 @@ export default function CalendarScreen() {
   };
 
   const todayKey = toLocalISO(new Date());
+  const selectedDate = selected ?? todayKey;
+
+  const addTask = async (task: Task) => {
+    await taskRepository.create(task);
+    setTasks((current) => [...current, task]);
+    setSelected(task.date);
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -87,7 +96,12 @@ export default function CalendarScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Card style={styles.monthCard}>
           <View style={styles.monthHeader}>
-            <Pressable onPress={() => shiftMonth(-1)} style={styles.navBtn}>
+            <Pressable
+              onPress={() => shiftMonth(-1)}
+              accessibilityRole="button"
+              accessibilityLabel={t('calendar.previousMonth')}
+              style={styles.navBtn}
+            >
               {isRTL ? (
                 <ChevronRight size={iconSize.xl} color={theme.text.primary} strokeWidth={iconStroke.regular} />
               ) : (
@@ -97,7 +111,12 @@ export default function CalendarScreen() {
             <Text style={[styles.monthTitle, { color: theme.text.primary, fontFamily: typography.fontFamilyBold }]}>
               {monthLabel}
             </Text>
-            <Pressable onPress={() => shiftMonth(1)} style={styles.navBtn}>
+            <Pressable
+              onPress={() => shiftMonth(1)}
+              accessibilityRole="button"
+              accessibilityLabel={t('calendar.nextMonth')}
+              style={styles.navBtn}
+            >
               {isRTL ? (
                 <ChevronLeft size={iconSize.xl} color={theme.text.primary} strokeWidth={iconStroke.regular} />
               ) : (
@@ -142,11 +161,14 @@ export default function CalendarScreen() {
                 <Pressable
                   key={key}
                   onPress={() => setSelected(key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${formatDateDisplay(key, language)}${dayTasks.length ? `, ${dayTasks.length} ${t('today.tasksCount')}` : ''}`}
+                  accessibilityState={{ selected: isSelected }}
                   style={[
                     styles.cell,
                     responsive.isWide && { maxWidth: 72 },
                     isToday && { borderColor: theme.primary[500], borderWidth: 1.5 },
-                    isSelected && { backgroundColor: theme.primary[500] + '22' },
+                    isSelected && { backgroundColor: theme.primary[500] + '18', borderColor: theme.primary[500], borderWidth: 1.5 },
                   ]}
                 >
                   <Text
@@ -157,15 +179,15 @@ export default function CalendarScreen() {
                   >
                     {date.getDate()}
                   </Text>
-                  {dayTasks.length > 0 && (
-                    <View style={styles.dotsRow}>
-                      {dayTasks.slice(0, 3).map((task, i) => (
-                        <View
-                          key={i}
-                          style={[styles.dot, { backgroundColor: task.status === 'done' ? theme.success : theme.primary[500] }]}
-                        />
-                      ))}
-                    </View>
+                  {dayTasks.length > 0 ? (
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.taskCount, { color: theme.primary[isSelected && !theme.isDark ? 700 : 500], fontFamily: typography.fontFamilySemiBold }]}
+                    >
+                      {dayTasks.length > 9 ? '9+' : dayTasks.length}
+                    </Text>
+                  ) : (
+                    <View style={styles.countSpacer} />
                   )}
                 </Pressable>
               );
@@ -186,7 +208,9 @@ export default function CalendarScreen() {
               selectedTasks.map((task) => (
                 <Pressable
                   key={task.id}
-                  onPress={() => router.push(`/tasks/${task.id}` as any)}
+                  accessibilityRole="button"
+                  accessibilityLabel={task.title}
+                  onPress={() => router.push({ pathname: '/tasks/[id]', params: { id: task.id } })}
                   style={[styles.taskRow, { backgroundColor: theme.surfaceSecondary }]}
                 >
                   <Text
@@ -207,7 +231,13 @@ export default function CalendarScreen() {
         )}
       </ScrollView>
 
-      <FAB onPress={() => router.push('/tasks')} />
+      <FAB onPress={() => setQuickAddVisible(true)} accessibilityLabel={t('calendar.addTask')} />
+      <QuickAddModal
+        visible={quickAddVisible}
+        onClose={() => setQuickAddVisible(false)}
+        onAdd={addTask}
+        initialDate={selectedDate}
+      />
     </View>
   );
 }
@@ -222,7 +252,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.md,
   },
-  navBtn: { padding: spacing.xs },
+  navBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   monthTitle: { fontSize: typography.sizes.lg },
   weekRow: { flexDirection: 'row', marginBottom: spacing.xs },
   weekday: { flex: 1, textAlign: 'center', fontSize: typography.sizes.xs },
@@ -238,8 +274,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   dayNumber: { fontSize: typography.sizes.sm },
-  dotsRow: { flexDirection: 'row', gap: 2 },
-  dot: { width: 4, height: 4, borderRadius: 2 },
+  taskCount: { fontSize: 10, lineHeight: 12, textAlign: 'center' },
+  countSpacer: { height: 12 },
   tasksCard: { marginBottom: spacing.md },
   selectedTitle: { fontSize: typography.sizes.md, marginBottom: spacing.sm },
   emptyText: { fontSize: typography.sizes.sm },

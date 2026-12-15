@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowInsets
+import android.net.Uri
 
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -52,6 +53,18 @@ class MainActivity : ReactActivity() {
     // The native splash screen is intentionally NOT registered: the app must
     // open instantly with no white/lines loading screen. React renders on the
     // first frame and the Cairo font loads in the background via expo-font.
+    val sharedText = intent?.getStringExtra(android.content.Intent.EXTRA_TEXT)
+    if (intent?.action == android.content.Intent.ACTION_SEND && !sharedText.isNullOrBlank()) {
+      intent.action = android.content.Intent.ACTION_VIEW
+      intent.data = Uri.parse(
+        Uri.Builder()
+          .scheme("waqty")
+          .authority("share")
+          .appendQueryParameter("text", sharedText)
+          .build()
+          .toString()
+      )
+    }
     super.onCreate(null)
   }
 

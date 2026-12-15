@@ -7,6 +7,13 @@ export type TranslationKey =
   | 'tab.plans'
   | 'tab.stats'
   | 'tab.settings'
+  | 'tab.projects'
+  | 'tab.calendar'
+  | 'tab.more'
+  | 'more.section.productivity'
+  | 'more.section.account'
+  | 'more.section.data'
+  | 'more.section.settings'
   | 'today.title'
   | 'today.subtitle'
   | 'today.noTasks'
@@ -18,6 +25,9 @@ export type TranslationKey =
   | 'calendar.title'
   | 'calendar.subtitle'
   | 'calendar.noTasks'
+  | 'calendar.addTask'
+  | 'calendar.previousMonth'
+  | 'calendar.nextMonth'
   | 'tasks.noTasks'
   | 'tasks.noTasksDesc'
   | 'tasks.noResults'
@@ -82,9 +92,16 @@ export type TranslationKey =
   | 'tasks.hours'
   | 'tasks.estimatedTime'
   | 'tasks.actualTime'
+  | 'tasks.difficulty.title'
+  | 'tasks.difficulty.prompt'
+  | 'tasks.difficulty.easy'
+  | 'tasks.difficulty.medium'
+  | 'tasks.difficulty.hard'
   | 'tasks.swipeComplete'
   | 'tasks.swipePostpone'
   | 'tasks.swipeDelete'
+  | 'tasks.actions'
+  | 'tasks.added'
   | 'tasks.confirmDelete'
   | 'tasks.duplicate'
   | 'tasks.confirmDeleteMsg'
@@ -206,6 +223,30 @@ export type TranslationKey =
   | 'plans.goalsTab'
   | 'plans.plansTab'
   | 'plans.habitsTab'
+  | 'projects.tab'
+  | 'projects.new'
+  | 'projects.edit'
+  | 'projects.name'
+  | 'projects.notes'
+  | 'projects.notesPlaceholder'
+  | 'projects.deadline'
+  | 'projects.empty'
+  | 'projects.emptyDesc'
+  | 'projects.active'
+  | 'projects.archived'
+  | 'projects.tasksCompleted'
+  | 'projects.archive'
+  | 'projects.restore'
+  | 'projects.filterActive'
+  | 'projects.filterArchived'
+  | 'projects.addTask'
+  | 'projects.noTasks'
+  | 'projects.noTasksDesc'
+  | 'projects.search'
+  | 'projects.filterAll'
+  | 'projects.status.todo'
+  | 'projects.status.inProgress'
+  | 'projects.status.done'
   | 'plans.newGoal'
   | 'plans.newPlan'
   | 'plans.newHabit'
@@ -243,6 +284,13 @@ export type TranslationKey =
   | 'plans.noPlansListDesc'
   | 'plans.habitTitle'
   | 'plans.habitDescription'
+  | 'plans.habitCue'
+  | 'plans.habitCuePlaceholder'
+  | 'plans.habitMinimumAction'
+  | 'plans.habitMinimumActionPlaceholder'
+  | 'plans.habitWeeklyProgress'
+  | 'plans.habitRecovery'
+  | 'plans.habitRecoveryWithAction'
   | 'plans.frequency'
   | 'plans.daily'
   | 'plans.weekly'
@@ -423,6 +471,8 @@ export type TranslationKey =
   | 'weekly.reflection'
   | 'weekly.well'
   | 'weekly.improve'
+  | 'weekly.nextAction'
+  | 'weekly.nextActionPlaceholder'
   | 'weekly.note'
   | 'weekly.save'
   | 'weekly.saved'
@@ -440,6 +490,7 @@ export type TranslationKey =
   | 'weekly.copySummary'
   | 'weekly.summaryCopied'
   | 'weekly.summaryInNote'
+  | 'weekly.visualTitle'
   | 'settings.system'
   | 'settings.dataExport'
   | 'settings.dataExportDesc'
@@ -484,6 +535,15 @@ export type TranslationKey =
   | 'settings.darkMode'
   | 'settings.colors'
   | 'settings.colorsDesc'
+  | 'settings.group.appearance'
+  | 'settings.group.productivity'
+  | 'settings.group.navigation'
+  | 'settings.group.app'
+  | 'settings.group.tools'
+  | 'settings.group.reminders'
+  | 'settings.group.accessibility'
+  | 'settings.moveTabUp'
+  | 'settings.moveTabDown'
   | 'settings.about'
   | 'settings.aboutDesc'
   | 'settings.version'
@@ -520,6 +580,7 @@ export type TranslationKey =
   | 'common.none'
   | 'common.back'
   | 'common.min'
+  | 'common.close'
   | 'empty.comingSoon'
   | 'empty.comingSoonDesc'
   | 'notifications.title'
@@ -604,6 +665,8 @@ export type TranslationKey =
   | 'today.start'
   | 'today.dailyReview'
   | 'today.quickAdd'
+  | 'today.smartPlan'
+  | 'today.smartPlanDesc'
   | 'today.noTimeTasks'
   | 'today.allDay'
   | 'today.now'
@@ -654,6 +717,8 @@ export type TranslationKey =
   | 'rollover.changePriority'
   | 'rollover.delete'
   | 'rollover.dismiss'
+  | 'rollover.tomorrow'
+  | 'rollover.threeDays'
   | 'settings.autoRollover'
   | 'settings.autoRolloverDesc'
   | 'settings.hijriDate'
@@ -692,6 +757,13 @@ export const translations: Record<Language, Translations> = {
     'tab.plans': 'الخطط',
     'tab.stats': 'الإحصاء',
     'tab.settings': 'الإعدادات',
+    'tab.projects': 'المشاريع',
+    'tab.calendar': 'التقويم',
+    'tab.more': 'المزيد',
+    'more.section.productivity': 'الإنتاجية',
+    'more.section.account': 'الحساب والمزامنة',
+    'more.section.data': 'البيانات والتحديثات',
+    'more.section.settings': 'الإعدادات والتخصيص',
     'today.title': 'اليوم',
     'today.subtitle': 'لنبدأ يوماً منتجاً',
     'today.noTasks': 'لا توجد مهام اليوم',
@@ -703,6 +775,9 @@ export const translations: Record<Language, Translations> = {
     'calendar.title': 'التقويم',
     'calendar.subtitle': 'عرض المهام حسب التاريخ',
     'calendar.noTasks': 'لا توجد مهام في هذا اليوم',
+    'calendar.addTask': 'إضافة مهمة لهذا اليوم',
+    'calendar.previousMonth': 'الشهر السابق',
+    'calendar.nextMonth': 'الشهر التالي',
     'tasks.noTasks': 'لا توجد مهام',
     'tasks.noTasksDesc': 'أضف مهمة جديدة لتنظيم وقتك',
     'tasks.noResults': 'لا توجد نتائج مطابقة',
@@ -767,9 +842,16 @@ export const translations: Record<Language, Translations> = {
     'tasks.hours': 'ساعة',
     'tasks.estimatedTime': 'الوقت المقدر',
     'tasks.actualTime': 'الوقت الفعلي',
+    'tasks.difficulty.title': 'صعوبة المهمة',
+    'tasks.difficulty.prompt': 'كيف كان الإنجاز؟',
+    'tasks.difficulty.easy': 'سهل',
+    'tasks.difficulty.medium': 'متوسط',
+    'tasks.difficulty.hard': 'صعب',
     'tasks.swipeComplete': 'إكمال',
     'tasks.swipePostpone': 'تأجيل',
     'tasks.swipeDelete': 'حذف',
+    'tasks.actions': 'إجراءات المهمة',
+    'tasks.added': 'تمت إضافة المهمة',
     'tasks.confirmDelete': 'تأكيد الحذف',
     'tasks.duplicate': 'نسخ المهمة',
     'tasks.confirmDeleteMsg': 'هل أنت متأكد من حذف هذه المهمة؟',
@@ -891,6 +973,30 @@ export const translations: Record<Language, Translations> = {
     'plans.goalsTab': 'الأهداف',
     'plans.plansTab': 'الخطط',
     'plans.habitsTab': 'العادات',
+    'projects.tab': 'المشاريع',
+    'projects.new': 'مشروع جديد',
+    'projects.edit': 'تعديل المشروع',
+    'projects.name': 'اسم المشروع',
+    'projects.notes': 'وصف أو ملاحظات',
+    'projects.notesPlaceholder': 'اكتب تفاصيل المشروع...',
+    'projects.deadline': 'الموعد النهائي',
+    'projects.empty': 'لا توجد مشاريع بعد',
+    'projects.emptyDesc': 'أنشئ مشروعاً واجمع مهامه وتابع إنجازه من مكان واحد',
+    'projects.active': 'نشط',
+    'projects.archived': 'مؤرشف',
+    'projects.tasksCompleted': 'مهام مكتملة',
+    'projects.archive': 'أرشفة',
+    'projects.restore': 'استعادة',
+    'projects.filterActive': 'النشطة',
+    'projects.filterArchived': 'المؤرشفة',
+    'projects.addTask': 'إضافة مهمة للمشروع',
+    'projects.noTasks': 'لا توجد مهام في المشروع',
+    'projects.noTasksDesc': 'أضف أول مهمة لتبدأ متابعة التقدم',
+    'projects.search': 'ابحث في مهام المشروع',
+    'projects.filterAll': 'الكل',
+    'projects.status.todo': 'لم تبدأ',
+    'projects.status.inProgress': 'قيد التنفيذ',
+    'projects.status.done': 'مكتملة',
     'plans.newGoal': 'هدف جديد',
     'plans.newPlan': 'خطة جديدة',
     'plans.newHabit': 'عادة جديدة',
@@ -923,11 +1029,18 @@ export const translations: Record<Language, Translations> = {
     'plans.noGoals': 'لا توجد أهداف بعد',
     'plans.noGoalsDesc': 'أنشئ هدفاً أو اختر قالباً جاهزاً للبدء',
     'plans.noHabits': 'لا توجد عادات بعد',
-    'plans.noHabitsDesc': 'أضف عادة يومية أو أسبوعية لتتبع سلسلتك',
+    'plans.noHabitsDesc': 'أضف عادة صغيرة واربطها بإشارة يومية تساعدك على البدء',
     'plans.noPlansList': 'لا توجد خطط بعد',
     'plans.noPlansListDesc': 'اربط خطة بهدف لتقسيم العمل إلى مراحل',
     'plans.habitTitle': 'اسم العادة',
     'plans.habitDescription': 'وصف العادة',
+    'plans.habitCue': 'الإشارة أو السياق',
+    'plans.habitCuePlaceholder': 'مثال: بعد الإفطار',
+    'plans.habitMinimumAction': 'أصغر خطوة عند الانشغال',
+    'plans.habitMinimumActionPlaceholder': 'مثال: أقرأ صفحة واحدة فقط',
+    'plans.habitWeeklyProgress': 'هذا الأسبوع: {done} من {due} أيام مقررة',
+    'plans.habitRecovery': 'فاتك يوم؟ ارجع اليوم بخطوة صغيرة، من غير ما تعوّض الأيام الماضية.',
+    'plans.habitRecoveryWithAction': 'فاتك يوم؟ ارجع اليوم بـ{action}، من غير ما تعوّض الأيام الماضية.',
     'plans.frequency': 'التكرار',
     'plans.daily': 'يومي',
     'plans.weekly': 'أسبوعي',
@@ -1108,6 +1221,8 @@ export const translations: Record<Language, Translations> = {
     'weekly.reflection': 'تأملاتك',
     'weekly.well': 'ما الذي نجح؟',
     'weekly.improve': 'ما الذي يمكن تحسينه؟',
+    'weekly.nextAction': 'خطوة واحدة تختارها للأسبوع القادم',
+    'weekly.nextActionPlaceholder': 'ما الإجراء الصغير الذي ستبدأ به؟',
     'weekly.note': 'ملاحظات',
     'weekly.save': 'حفظ المراجعة',
     'weekly.saved': 'تم حفظ المراجعة',
@@ -1125,6 +1240,7 @@ export const translations: Record<Language, Translations> = {
     'weekly.copySummary': 'نسخ / مشاركة الملخص',
     'weekly.summaryCopied': 'اتنسخ الملخص',
     'weekly.summaryInNote': 'اتضاف الملخص للملاحظات',
+    'weekly.visualTitle': 'صورة موجزة للأسبوع',
     'settings.system': 'حسب النظام',
     'settings.dataExport': 'البيانات والنسخ الاحتياطي',
     'settings.dataExportDesc': 'تصدير واستيراد بيانات التطبيق',
@@ -1169,6 +1285,15 @@ export const translations: Record<Language, Translations> = {
     'settings.darkMode': 'الوضع الداكن',
     'settings.colors': 'ألوان التطبيق',
     'settings.colorsDesc': 'اختر لوحة الألوان التي تناسب ذوقك — يتغير التطبيق فورًا',
+    'settings.group.appearance': 'المظهر',
+    'settings.group.productivity': 'الإنتاجية',
+    'settings.group.navigation': 'التنقل',
+    'settings.group.app': 'الحساب والمزامنة',
+    'settings.group.tools': 'أدوات الإنتاجية',
+    'settings.group.reminders': 'التذكيرات والعادات',
+    'settings.group.accessibility': 'إمكانية الوصول',
+    'settings.moveTabUp': 'تحريك {tab} لأعلى',
+    'settings.moveTabDown': 'تحريك {tab} لأسفل',
     'settings.about': 'حول التطبيق',
     'settings.aboutDesc': 'وقتي - تطبيق إدارة الوقت',
     'settings.version': 'الإصدار',
@@ -1216,6 +1341,7 @@ export const translations: Record<Language, Translations> = {
     'common.none': 'لا شيء',
     'common.back': 'رجوع',
     'common.min': 'د',
+    'common.close': 'إغلاق',
     'empty.comingSoon': 'قريباً',
     'empty.comingSoonDesc': 'هذه الميزة قيد التطوير',
     'notifications.title': 'الإشعارات',
@@ -1300,6 +1426,8 @@ export const translations: Record<Language, Translations> = {
     'today.start': 'ابدأ',
     'today.dailyReview': 'مراجعة اليوم',
     'today.quickAdd': 'إضافة سريعة',
+    'today.smartPlan': 'خطة اليوم الذكية',
+    'today.smartPlanDesc': 'أهم أولوياتك الآن',
     'today.noTimeTasks': 'لا توجد مهام بأوقات',
     'today.allDay': 'طوال اليوم',
     'today.now': 'الآن',
@@ -1350,6 +1478,8 @@ export const translations: Record<Language, Translations> = {
     'rollover.changePriority': 'تغيير الأولوية',
     'rollover.delete': 'حذف المهمة',
     'rollover.dismiss': 'تجاهل',
+    'rollover.tomorrow': 'بعد بكرة',
+    'rollover.threeDays': 'خلال 3 أيام',
     'settings.autoRollover': 'الترحيل التلقائي',
     'settings.autoRolloverDesc': 'رحّل المهام غير المكتملة تلقائياً لليوم التالي',
     'settings.hijriDate': 'التاريخ الهجري',
@@ -1374,6 +1504,13 @@ export const translations: Record<Language, Translations> = {
     'tab.plans': 'Plans',
     'tab.stats': 'Stats',
     'tab.settings': 'Settings',
+    'tab.projects': 'Projects',
+    'tab.calendar': 'Calendar',
+    'tab.more': 'More',
+    'more.section.productivity': 'Productivity',
+    'more.section.account': 'Account & sync',
+    'more.section.data': 'Data & updates',
+    'more.section.settings': 'Settings & personalization',
     'today.title': 'Today',
     'today.subtitle': "Let's start a productive day",
     'today.noTasks': 'No tasks today',
@@ -1385,6 +1522,9 @@ export const translations: Record<Language, Translations> = {
     'calendar.title': 'Calendar',
     'calendar.subtitle': 'View tasks by date',
     'calendar.noTasks': 'No tasks on this day',
+    'calendar.addTask': 'Add a task for this day',
+    'calendar.previousMonth': 'Previous month',
+    'calendar.nextMonth': 'Next month',
     'tasks.noTasks': 'No tasks yet',
     'tasks.noTasksDesc': 'Add a new task to organize your time',
     'tasks.noResults': 'No matching tasks',
@@ -1449,9 +1589,16 @@ export const translations: Record<Language, Translations> = {
     'tasks.hours': 'h',
     'tasks.estimatedTime': 'Estimated Time',
     'tasks.actualTime': 'Actual Time',
+    'tasks.difficulty.title': 'Task difficulty',
+    'tasks.difficulty.prompt': 'How did this task feel?',
+    'tasks.difficulty.easy': 'Easy',
+    'tasks.difficulty.medium': 'Medium',
+    'tasks.difficulty.hard': 'Hard',
     'tasks.swipeComplete': 'Complete',
     'tasks.swipePostpone': 'Postpone',
     'tasks.swipeDelete': 'Delete',
+    'tasks.actions': 'Task actions',
+    'tasks.added': 'Task added',
     'tasks.confirmDelete': 'Confirm Delete',
     'tasks.duplicate': 'Duplicate task',
     'tasks.confirmDeleteMsg': 'Are you sure you want to delete this task?',
@@ -1573,6 +1720,30 @@ export const translations: Record<Language, Translations> = {
     'plans.goalsTab': 'Goals',
     'plans.plansTab': 'Plans',
     'plans.habitsTab': 'Habits',
+    'projects.tab': 'Projects',
+    'projects.new': 'New project',
+    'projects.edit': 'Edit project',
+    'projects.name': 'Project name',
+    'projects.notes': 'Description or notes',
+    'projects.notesPlaceholder': 'Add project details...',
+    'projects.deadline': 'Deadline',
+    'projects.empty': 'No projects yet',
+    'projects.emptyDesc': 'Create a project to group its tasks and track progress in one place',
+    'projects.active': 'Active',
+    'projects.archived': 'Archived',
+    'projects.tasksCompleted': 'tasks completed',
+    'projects.archive': 'Archive',
+    'projects.restore': 'Restore',
+    'projects.filterActive': 'Active',
+    'projects.filterArchived': 'Archived',
+    'projects.addTask': 'Add project task',
+    'projects.noTasks': 'No tasks in this project',
+    'projects.noTasksDesc': 'Add the first task to start tracking progress',
+    'projects.search': 'Search project tasks',
+    'projects.filterAll': 'All',
+    'projects.status.todo': 'Not started',
+    'projects.status.inProgress': 'In progress',
+    'projects.status.done': 'Completed',
     'plans.newGoal': 'New Goal',
     'plans.newPlan': 'New Plan',
     'plans.newHabit': 'New Habit',
@@ -1605,11 +1776,18 @@ export const translations: Record<Language, Translations> = {
     'plans.noGoals': 'No goals yet',
     'plans.noGoalsDesc': 'Create a goal or pick a ready-made template',
     'plans.noHabits': 'No habits yet',
-    'plans.noHabitsDesc': 'Add a daily or weekly habit to build your streak',
+    'plans.noHabitsDesc': 'Add a small habit and link it to a cue that helps you start',
     'plans.noPlansList': 'No plans yet',
     'plans.noPlansListDesc': 'Link a plan to a goal to split the work into phases',
     'plans.habitTitle': 'Habit name',
     'plans.habitDescription': 'Description',
+    'plans.habitCue': 'Context cue',
+    'plans.habitCuePlaceholder': 'For example: after breakfast',
+    'plans.habitMinimumAction': 'Smallest version for busy days',
+    'plans.habitMinimumActionPlaceholder': 'For example: read just one page',
+    'plans.habitWeeklyProgress': 'This week: {done} of {due} planned days',
+    'plans.habitRecovery': 'Missed a day? Start again today with one small step; no need to make up missed days.',
+    'plans.habitRecoveryWithAction': 'Missed a day? Restart today with {action}; no need to make up missed days.',
     'plans.frequency': 'Frequency',
     'plans.daily': 'Daily',
     'plans.weekly': 'Weekly',
@@ -1790,6 +1968,8 @@ export const translations: Record<Language, Translations> = {
     'weekly.reflection': 'Your reflection',
     'weekly.well': 'What went well?',
     'weekly.improve': 'What could improve?',
+    'weekly.nextAction': 'One step you choose for next week',
+    'weekly.nextActionPlaceholder': 'What small action will you start with?',
     'weekly.note': 'Notes',
     'weekly.save': 'Save review',
     'weekly.saved': 'Review saved',
@@ -1807,6 +1987,7 @@ export const translations: Record<Language, Translations> = {
     'weekly.copySummary': 'Copy / share summary',
     'weekly.summaryCopied': 'Summary copied',
     'weekly.summaryInNote': 'Summary added to notes',
+    'weekly.visualTitle': 'Weekly visual recap',
     'settings.system': 'System',
     'settings.dataExport': 'Data & Backup',
     'settings.dataExportDesc': 'Export and import app data',
@@ -1851,6 +2032,15 @@ export const translations: Record<Language, Translations> = {
     'settings.darkMode': 'Dark Mode',
     'settings.colors': 'App Colors',
     'settings.colorsDesc': 'Choose a palette that suits your style — applied instantly',
+    'settings.group.appearance': 'Appearance',
+    'settings.group.productivity': 'Productivity',
+    'settings.group.navigation': 'Navigation',
+    'settings.group.app': 'Account & sync',
+    'settings.group.tools': 'Productivity tools',
+    'settings.group.reminders': 'Reminders & habits',
+    'settings.group.accessibility': 'Accessibility',
+    'settings.moveTabUp': 'Move {tab} up',
+    'settings.moveTabDown': 'Move {tab} down',
     'settings.about': 'About',
     'settings.aboutDesc': 'Waqty - Time Management App',
     'settings.version': 'Version',
@@ -1898,6 +2088,7 @@ export const translations: Record<Language, Translations> = {
     'common.none': 'None',
     'common.back': 'Back',
     'common.min': 'm',
+    'common.close': 'Close',
     'empty.comingSoon': 'Coming Soon',
     'empty.comingSoonDesc': 'This feature is under development',
     'notifications.title': 'Notifications',
@@ -1982,6 +2173,8 @@ export const translations: Record<Language, Translations> = {
     'today.start': 'Start',
     'today.dailyReview': 'Daily Review',
     'today.quickAdd': 'Quick Add',
+    'today.smartPlan': 'Smart daily plan',
+    'today.smartPlanDesc': 'Your strongest priorities right now',
     'today.noTimeTasks': 'No timed tasks',
     'today.allDay': 'All day',
     'today.now': 'Now',
@@ -2032,6 +2225,8 @@ export const translations: Record<Language, Translations> = {
     'rollover.changePriority': 'Change priority',
     'rollover.delete': 'Delete task',
     'rollover.dismiss': 'Dismiss',
+    'rollover.tomorrow': 'Tomorrow',
+    'rollover.threeDays': 'Within 3 days',
     'settings.autoRollover': 'Auto Rollover',
     'settings.autoRolloverDesc': 'Automatically move unfinished tasks to the next day',
     'settings.hijriDate': 'Hijri Date',

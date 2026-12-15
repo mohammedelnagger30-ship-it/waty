@@ -12,7 +12,7 @@ import { DownloadCloud } from 'lucide-react-native';
 import { Button } from './Button';
 import { useTheme } from '@/src/context';
 import { useI18n } from '@/src/i18n';
-import { spacing, radius, typography, useResponsive } from '@/src/theme';
+import { spacing, radius, typography, elevation, shadow, useResponsive } from '@/src/theme';
 import {
   cancelDownload,
   downloadUpdate,
@@ -80,7 +80,7 @@ export function UpdateDialog({ info, onDismiss }: UpdateDialogProps) {
             {
               backgroundColor: theme.surface,
               borderColor: theme.border,
-              shadowColor: theme.isDark ? '#000000' : theme.primary[900],
+              shadowColor: theme.shadow.colorStrong,
               maxHeight: responsive.isShortLandscape ? '88%' : '82%',
             },
           ]}
@@ -276,13 +276,13 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 430,
     maxHeight: '82%',
-    borderRadius: radius.xl,
+    borderRadius: radius.sheet,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
-    shadowRadius: 20,
-    elevation: 8,
+    shadowOffset: { width: 0, height: shadow.modal.offsetY },
+    shadowOpacity: shadow.modal.opacity,
+    shadowRadius: shadow.modal.radius,
+    elevation: elevation.modal,
   },
   cardContent: {
     padding: spacing.lg,

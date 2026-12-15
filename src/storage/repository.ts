@@ -19,6 +19,7 @@ export const ENTITY_TYPES: readonly EntityType[] = [
   'tasks',
   'goals',
   'plans',
+  'projects',
   'recurring_plans',
   'habits',
   'reviews',

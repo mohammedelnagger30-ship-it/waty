@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   },
   compact: {
     flex: 0,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
   iconContainer: {

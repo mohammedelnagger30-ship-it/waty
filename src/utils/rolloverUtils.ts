@@ -52,6 +52,15 @@ export function shouldPromptRollover(task: Task): boolean {
   return (task.rolloverCount ?? 0) >= ROLLOVER_THRESHOLD;
 }
 
+export type GentleRescheduleOption = 'tomorrow' | 'threeDays' | 'nextWeek';
+
+export function getGentleRescheduleDate(task: Task, option: GentleRescheduleOption): string {
+  const anchor = task.date < todayISODate() ? todayISODate() : task.date;
+  if (option === 'threeDays') return addDays(anchor, 3);
+  if (option === 'nextWeek') return addDays(anchor, 7);
+  return addDays(anchor, 1);
+}
+
 export async function moveTaskToTomorrow(task: Task): Promise<Task | null> {
   return moveTaskToDate(task, addDays(task.date, 1));
 }

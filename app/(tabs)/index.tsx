@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useFocusEffect } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import {
   Pressable,
   RefreshControl,
   Alert,
+  Linking,
 } from 'react-native';
 import {
   Bell,
@@ -34,19 +35,19 @@ import { useAuth, useTheme } from '@/src/context';
 import { useI18n } from '@/src/i18n';
 import { spacing, typography, radius, iconSize, bottomSpace } from '@/src/theme';
 import { taskRepository, settingsRepository, habitRepository } from '@/src/storage';
-import { Task, TaskStatus, TaskPriority, Settings, Habit } from '@/src/storage/entities';
+import { Task, TaskPriority, Settings, Habit, TaskDifficulty } from '@/src/storage/entities';
 import { scheduleTaskReminders, rescheduleTaskReminders, cancelTaskReminders, scheduleHabitReminders, rescheduleAllNotifications } from '@/src/notifications';
 import { todayISODate } from '@/src/storage/repository';
 import { getHijriDate, getFullDateString, getGreeting } from '@/src/utils/dateUtils';
 import { priorityColors, categoryColors, createDefaultTask, completeRepeatingTask, getUnmetDependencies, findScheduleConflicts } from '@/src/utils/taskUtils';
-import { runAutoRollover, shouldPromptRollover } from '@/src/utils/rolloverUtils';
+import { getGentleRescheduleDate, runAutoRollover, shouldPromptRollover } from '@/src/utils/rolloverUtils';
+import { buildSmartDayPlan } from '@/src/utils/dayPlanUtils';
 import { isHabitCompletedOn, isHabitDueOn, toggleHabitDate } from '@/src/utils/habitUtils';
 import { ensureRecurringTasks } from '@/src/utils/recurringUtils';
 import { ProgressRing } from '@/src/components/ProgressRing';
 import { Card, EmptyState, LoadingState, SectionHeader, Button, TaskFormModal } from '@/src/components';
 import { QuickAddModal } from '@/src/components/QuickAddModal';
 import { FocusTaskPickerModal } from '@/src/components/FocusTaskPickerModal';
-import { FAB } from '@/src/components/FAB';
 
 const ROW_HEIGHT = 112;
 
@@ -94,7 +95,9 @@ export default function TodayScreen() {
   const [showForm, setShowForm] = useState(false);
   const [formTask, setFormTask] = useState<Task | null>(null);
   const [showFocusPicker, setShowFocusPicker] = useState(false);
+  const [sharedTaskText, setSharedTaskText] = useState('');
   const [settings, setSettings] = useState<Settings | null>(null);
+  const lastLoadedVersion = useRef<number | null>(null);
 
   const loadTasks = useCallback(async () => {
     const s = await settingsRepository.getOrCreate();
@@ -120,8 +123,33 @@ export default function TodayScreen() {
     setRefreshing(false);
   }, []);
 
-  // Tabs stay mounted, so reload whenever this screen becomes visible.
-  useFocusEffect(useCallback(() => { void loadTasks(); }, [loadTasks, dataVersion]));
+  // Tabs stay mounted, but the data is cached. Reload only when the account
+  // data version actually changed; a plain tab tap must not redo rollover,
+  // recurring generation, and two storage reads on the UI thread.
+  useFocusEffect(useCallback(() => {
+    if (lastLoadedVersion.current === dataVersion) return;
+    lastLoadedVersion.current = dataVersion;
+    void loadTasks();
+  }, [loadTasks, dataVersion]));
+
+  useEffect(() => {
+    const consumeSharedUrl = (url: string | null) => {
+      if (!url) return;
+      try {
+        const parsed = new URL(url);
+        const text = parsed.searchParams.get('text');
+        if (parsed.protocol === 'waqty:' && parsed.hostname === 'share' && text?.trim()) {
+          setSharedTaskText(text.trim());
+          setShowQuickAdd(true);
+        }
+      } catch {
+        // Invalid external links are ignored; they must not block app startup.
+      }
+    };
+    void Linking.getInitialURL().then(consumeSharedUrl);
+    const subscription = Linking.addEventListener('url', (event) => consumeSharedUrl(event.url));
+    return () => subscription.remove();
+  }, []);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -176,6 +204,14 @@ export default function TodayScreen() {
     }
     await notify(() => cancelTaskReminders(task.id));
     await loadTasks();
+    if (task.status !== 'done') {
+      Alert.alert(t('tasks.difficulty.title'), t('tasks.difficulty.prompt'), [
+        { text: t('tasks.difficulty.easy'), onPress: () => void taskRepository.update(task.id, { completionDifficulty: 'easy' as TaskDifficulty }) },
+        { text: t('tasks.difficulty.medium'), onPress: () => void taskRepository.update(task.id, { completionDifficulty: 'medium' as TaskDifficulty }) },
+        { text: t('tasks.difficulty.hard'), onPress: () => void taskRepository.update(task.id, { completionDifficulty: 'hard' as TaskDifficulty }) },
+        { text: t('common.cancel'), style: 'cancel' },
+      ]);
+    }
   };
 
   const handleToggleMIT = async (task: Task) => {
@@ -198,7 +234,26 @@ export default function TodayScreen() {
   const handleRolloverPrompt = (task: Task) => {
     if (!shouldPromptRollover(task)) return;
     Alert.alert(t('rollover.tooMany'), t('rollover.tooManyMsg'), [
-      { text: t('rollover.split'), onPress: () => router.push(`/tasks/${task.id}`) },
+      {
+        text: t('rollover.tomorrow'),
+        onPress: async () => {
+          const date = getGentleRescheduleDate(task, 'tomorrow');
+          await taskRepository.update(task.id, { date, status: 'pending', rolloverCount: task.rolloverCount });
+          await loadTasks();
+        },
+      },
+      {
+        text: t('rollover.threeDays'),
+        onPress: async () => {
+          const date = getGentleRescheduleDate(task, 'threeDays');
+          await taskRepository.update(task.id, { date, status: 'pending', rolloverCount: task.rolloverCount });
+          await loadTasks();
+        },
+      },
+      {
+        text: t('rollover.split'),
+        onPress: () => router.push(`/tasks/${task.id}`),
+      },
       {
         text: t('rollover.changePriority'),
         onPress: () => router.push(`/tasks/${task.id}`),
@@ -240,6 +295,11 @@ export default function TodayScreen() {
         return (a.time ?? '99:99').localeCompare(b.time ?? '99:99');
       });
   }, [todayTasks]);
+
+  const smartDayPlan = useMemo(
+    () => buildSmartDayPlan(tasks, 3),
+    [tasks],
+  );
 
   const scheduleConflicts = useMemo(() => findScheduleConflicts(todayTasks), [todayTasks]);
   const focusableTasks = useMemo(
@@ -381,22 +441,29 @@ export default function TodayScreen() {
     label: string,
     onPress: () => void,
     color: string,
+    primary = false,
   ) => (
     <Pressable
       onPress={onPress}
+      hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [
         styles.quickBtn,
-        { backgroundColor: theme.surface, borderColor: theme.border, opacity: pressed ? 0.85 : 1 },
+        primary && styles.quickBtnPrimary,
+        {
+          backgroundColor: primary ? theme.primary[600] : theme.surface,
+          borderColor: primary ? theme.primary[600] : theme.border,
+          opacity: pressed ? 0.85 : 1,
+        },
       ]}
     >
-      <View style={[styles.quickBtnIcon, { backgroundColor: color + '1F' }]}>
+      <View style={[styles.quickBtnIcon, { backgroundColor: primary ? '#FFFFFF22' : color + '1F' }]}>
         {icon}
       </View>
       <Text
         numberOfLines={2}
-        style={[styles.quickBtnLabel, { color: theme.text.secondary, fontFamily: typography.fontFamilySemiBold }]}
+        style={[styles.quickBtnLabel, { color: primary ? '#FFFFFF' : theme.text.secondary, fontFamily: typography.fontFamilySemiBold }]}
       >
         {label}
       </Text>
@@ -456,46 +523,44 @@ export default function TodayScreen() {
             </Pressable>
           </View>
 
-          <View style={styles.heroBottom}>
-            <ProgressRing progress={progress} size={64} strokeWidth={6} />
-            <View style={styles.heroStats}>
-              <View style={styles.heroStatItem}>
-                <Text style={[styles.heroStatValue, { color: theme.text.primary, fontFamily: typography.fontFamilyBold }]}>
-                  {todayTasks.length}
-                </Text>
-                <Text style={[styles.heroStatLabel, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
-                  {t('today.tasksCount')}
-                </Text>
-              </View>
-              <View style={[styles.heroStatDivider, { backgroundColor: theme.border }]} />
-              <View style={styles.heroStatItem}>
-                <Text style={[styles.heroStatValue, { color: theme.success, fontFamily: typography.fontFamilyBold }]}>
-                  {completedTasks.length}
-                </Text>
-                <Text style={[styles.heroStatLabel, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
-                  {t('today.completedCount')}
-                </Text>
-              </View>
-              <View style={[styles.heroStatDivider, { backgroundColor: theme.border }]} />
-              <View style={styles.heroStatItem}>
-                <Text style={[styles.heroStatValue, { color: theme.primary[500], fontFamily: typography.fontFamilyBold }]}>
-                  {activeTasks.length}
-                </Text>
-                <Text style={[styles.heroStatLabel, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
-                  {t('today.remainingCount')}
-                </Text>
+          {todayTasks.length > 0 ? (
+            <View style={styles.heroBottom}>
+              <ProgressRing progress={progress} size={72} strokeWidth={6} label={t('today.progress')} />
+              <View style={styles.heroStats}>
+                <View style={styles.heroStatItem}>
+                  <Text style={[styles.heroStatValue, { color: theme.text.primary, fontFamily: typography.fontFamilyBold }]}>
+                    {completedTasks.length}
+                  </Text>
+                  <Text style={[styles.heroStatLabel, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
+                    {t('today.completedCount')}
+                  </Text>
+                </View>
+                {activeTasks.length > 0 ? (
+                  <>
+                    <View style={[styles.heroStatDivider, { backgroundColor: theme.border }]} />
+                    <View style={styles.heroStatItem}>
+                      <Text style={[styles.heroStatValue, { color: theme.primary[500], fontFamily: typography.fontFamilyBold }]}>
+                        {activeTasks.length}
+                      </Text>
+                      <Text style={[styles.heroStatLabel, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
+                        {t('today.remainingCount')}
+                      </Text>
+                    </View>
+                  </>
+                ) : null}
               </View>
             </View>
-          </View>
+          ) : null}
         </Card>
 
         {/* Quick actions */}
         <View style={styles.quickBtnRow}>
           {renderQuickButton(
-            <Plus size={iconSize.xl} color={theme.primary[500]} />,
+            <Plus size={iconSize.xl} color="#FFFFFF" />,
             t('today.quickAdd'),
             () => setShowQuickAdd(true),
             theme.primary[500],
+            true,
           )}
           {renderQuickButton(
             <Focus size={iconSize.xl} color={theme.accent[500]} />,
@@ -503,13 +568,63 @@ export default function TodayScreen() {
             () => setShowFocusPicker(true),
             theme.accent[500],
           )}
-          {renderQuickButton(
-            <ClipboardList size={iconSize.xl} color={theme.secondary[500]} />,
-            t('today.dailyReview'),
-            () => router.push('/review'),
-            theme.secondary[500],
-          )}
         </View>
+        <Pressable
+          onPress={() => router.push('/review')}
+          accessibilityRole="button"
+          accessibilityLabel={t('today.dailyReview')}
+          style={({ pressed }) => [styles.reviewLink, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <ClipboardList size={iconSize.md} color={theme.secondary[500]} />
+          <Text style={[styles.reviewLinkText, { color: theme.secondary[500], fontFamily: typography.fontFamilySemiBold }]}>
+            {t('today.dailyReview')}
+          </Text>
+          {isRTL
+            ? <ChevronLeft size={iconSize.md} color={theme.text.tertiary} />
+            : <ChevronRight size={iconSize.md} color={theme.text.tertiary} />}
+        </Pressable>
+
+        {smartDayPlan.length > 0 ? (
+          <Card style={styles.smartPlanCard}>
+            <SectionHeader
+              icon={<Star size={iconSize.md} color={theme.secondary[500]} />}
+              title={t('today.smartPlan')}
+              description={t('today.smartPlanDesc')}
+              count={smartDayPlan.length}
+              color={theme.secondary[500]}
+              style={styles.sectionSpacing}
+            />
+            <View style={styles.smartPlanList}>
+              {smartDayPlan.map((task, index) => (
+                <Pressable
+                  key={task.id}
+                  onPress={() => router.push(`/tasks/${task.id}`)}
+                  style={({ pressed }) => [
+                    styles.smartPlanRow,
+                    { backgroundColor: theme.surfaceSecondary, opacity: pressed ? 0.85 : 1 },
+                  ]}
+                >
+                  <View style={[styles.smartPlanIndex, { backgroundColor: theme.secondary[500] + '18' }]}>
+                    <Text style={[styles.smartPlanIndexText, { color: theme.secondary[600], fontFamily: typography.fontFamilyBold }]}>
+                      {index + 1}
+                    </Text>
+                  </View>
+                  <View style={styles.smartPlanText}>
+                    <Text numberOfLines={2} style={[styles.smartPlanTitle, { color: theme.text.primary, fontFamily: typography.fontFamilySemiBold }]}>
+                      {task.title}
+                    </Text>
+                    {task.contextLabel ? (
+                      <Text style={[styles.smartPlanMeta, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
+                        {task.contextLabel}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <ChevronRight size={iconSize.md} color={theme.text.tertiary} />
+                </Pressable>
+              ))}
+            </View>
+          </Card>
+        ) : null}
 
         {/* Quick habit check-in */}
         {dueHabits.length > 0 ? (
@@ -645,13 +760,15 @@ export default function TodayScreen() {
         </Pressable>
       </ScrollView>
 
-      <FAB onPress={() => setShowQuickAdd(true)} />
-
       <QuickAddModal
         visible={showQuickAdd}
-        onClose={() => setShowQuickAdd(false)}
+        onClose={() => {
+          setShowQuickAdd(false);
+          setSharedTaskText('');
+        }}
         onAdd={handleAddTask}
         onMoreDetails={handleMoreDetails}
+        initialText={sharedTaskText}
       />
 
       <TaskFormModal
@@ -686,7 +803,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: spacing.md,
     paddingTop: spacing.md + 4,
-    paddingBottom: bottomSpace.fab,
+    paddingBottom: bottomSpace.tab,
   },
   heroCard: {
     marginBottom: spacing.sm,
@@ -715,9 +832,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs * 0.25,
   },
   bellBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 44,
+    height: 44,
+    borderRadius: radius.interactive,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -758,25 +875,76 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: spacing.xs,
+    minHeight: 76,
     paddingVertical: spacing.sm,
-    paddingHorizontal: 2,
+    paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
   },
+  quickBtnPrimary: {
+    flex: 1.25,
+  },
   quickBtnIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm + 2,
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickBtnLabel: {
-    fontSize: typography.sizes.xs,
-    lineHeight: typography.sizes.xs * typography.lineHeights.normal,
+    fontSize: typography.sizes.sm,
+    lineHeight: typography.sizes.sm * typography.lineHeights.normal,
     textAlign: 'center',
+  },
+  reviewLink: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    marginTop: -spacing.sm,
+    marginBottom: spacing.md,
+  },
+  reviewLinkText: {
+    fontSize: typography.sizes.sm,
   },
   sectionSpacing: {
     marginBottom: spacing.sm,
+  },
+  smartPlanCard: {
+    marginBottom: spacing.md,
+  },
+  smartPlanList: {
+    gap: spacing.xs,
+  },
+  smartPlanRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  smartPlanIndex: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  smartPlanIndexText: {
+    fontSize: typography.sizes.sm,
+  },
+  smartPlanText: {
+    flex: 1,
+  },
+  smartPlanTitle: {
+    fontSize: typography.sizes.sm,
+    lineHeight: typography.sizes.sm * 1.65,
+  },
+  smartPlanMeta: {
+    fontSize: typography.sizes.xs,
   },
   habitCard: {
     marginBottom: spacing.md,

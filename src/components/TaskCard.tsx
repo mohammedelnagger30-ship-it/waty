@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import Animated, {
   Easing,
@@ -6,15 +6,14 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useIsFocused } from '@react-navigation/native';
-import { Check, Clock, Calendar, AlertTriangle, Trash2, Star, Pencil } from 'lucide-react-native';
+import { Check, Clock, Calendar, AlertTriangle, Trash2, Star, Pencil, MoreHorizontal, X } from 'lucide-react-native';
 import { useTheme } from '@/src/context';
 import { useI18n } from '@/src/i18n';
-import { spacing, typography, radius } from '@/src/theme';
+import { spacing, typography, radius, iconSize } from '@/src/theme';
 import { Task } from '@/src/storage/entities';
 import { priorityColors, categoryColors, getSubtaskProgress, getTaskGroup } from '@/src/utils/taskUtils';
 import { haptics } from '@/src/utils/haptics';
@@ -50,28 +49,12 @@ interface TaskCardProps {
   conflictCount?: number;
 }
 
-/** The only always-running animation on a card; mounted only for active tasks. */
-function ActivePulse({ color, reduced }: { color: string; reduced: boolean }) {
-  const pulse = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduced) {
-      pulse.value = 0;
-      return;
-    }
-    pulse.value = withRepeat(
-      withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true,
-    );
-  }, [reduced, pulse]);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.8 + pulse.value * 0.3 }],
-    opacity: 0.55 + pulse.value * 0.45,
-  }));
-
-  return <AnimatedView style={[styles.activeDot, { backgroundColor: color }, style]} />;
+/**
+ * Static marker for an active task. A repeating worklet per card kept the UI
+ * thread busy on low-end tablets, so the highlight is now drawn once.
+ */
+function ActivePulse({ color }: { color: string }) {
+  return <View style={[styles.activeDot, { backgroundColor: color }]} />;
 }
 
 function TaskCardImpl({
@@ -181,6 +164,7 @@ function TaskCardImpl({
   const isActive = task.status === 'in_progress';
   const isPostponed = task.status === 'postponed';
   const subProgress = getSubtaskProgress(task);
+  const [actionsVisible, setActionsVisible] = useState(false);
 
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }, { scale: cardScale.value }],
@@ -264,6 +248,10 @@ function TaskCardImpl({
           onPressOut={() => {
             cardScale.value = withTiming(1, PRESS_TIMING);
           }}
+          accessibilityRole="button"
+          accessibilityLabel={task.title}
+          accessibilityHint={t('tasks.detail')}
+          accessibilityState={{ selected: selectionMode ? selected : undefined }}
           style={[
             styles.card,
             {
@@ -275,12 +263,7 @@ function TaskCardImpl({
                 : isOverdue
                 ? theme.error + '66'
                 : theme.border,
-              borderWidth: selected ? 2 : isActive || isOverdue ? 1.5 : 1,
-              shadowColor: isActive ? theme.primary[500] : 'transparent',
-              shadowOpacity: isActive ? (isDark ? 0.35 : 0.18) : 0,
-              shadowRadius: isActive ? 12 : 0,
-              elevation: isActive && !isDark ? 3 : 0,
-              opacity: isDone ? 0.62 : 1,
+              borderWidth: selected ? 2 : 1,
             },
             cardStyle,
           ]}
@@ -291,7 +274,12 @@ function TaskCardImpl({
             <View style={styles.topRow}>
               <Pressable
                 hitSlop={8}
-                onPress={() => {
+                accessibilityRole="checkbox"
+                accessibilityLabel={`${t(isDone ? 'tasks.completed' : 'tasks.swipeComplete')}: ${task.title}`}
+                accessibilityState={{ checked: isDone || selected, disabled: isDone && !selectionMode }}
+                disabled={isDone && !selectionMode}
+                onPress={(event) => {
+                  event.stopPropagation();
                   if (selectionMode) {
                     haptics.selection();
                     onToggleSelect?.(task);
@@ -306,10 +294,6 @@ function TaskCardImpl({
                   {
                     borderColor: selected || isDone ? theme.success : color,
                     backgroundColor: selected || isDone ? theme.success : 'transparent',
-                    shadowColor: isDone ? theme.success : 'transparent',
-                    shadowOpacity: isDone ? 0.45 : 0,
-                    shadowRadius: isDone ? 8 : 0,
-                    elevation: isDone && !isDark ? 3 : 0,
                   },
                 ]}
               >
@@ -322,7 +306,7 @@ function TaskCardImpl({
                   style={[
                     styles.title,
                     {
-                      color: theme.text.primary,
+                      color: isDone ? theme.text.secondary : theme.text.primary,
                       fontFamily: typography.fontFamilySemiBold,
                       textDecorationLine: isDone ? 'line-through' : 'none',
                     },
@@ -358,13 +342,89 @@ function TaskCardImpl({
                   <Pencil size={17} color={theme.text.secondary} />
                 </Pressable>
               ) : null}
+              {!selectionMode ? (
+                <Pressable
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('tasks.actions')}
+                  accessibilityState={{ expanded: actionsVisible }}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    setActionsVisible((visible) => !visible);
+                  }}
+                  style={({ pressed }) => [
+                    styles.editButton,
+                    { backgroundColor: pressed ? theme.surfaceTertiary : theme.surfaceSecondary },
+                  ]}
+                >
+                  {actionsVisible
+                    ? <X size={18} color={theme.text.secondary} />
+                    : <MoreHorizontal size={18} color={theme.text.secondary} />}
+                </Pressable>
+              ) : null}
             </View>
+
+            {actionsVisible && !selectionMode ? (
+              <View style={styles.actionMenu}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('tasks.swipeComplete')}
+                  disabled={isDone}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    setActionsVisible(false);
+                    if (!isDone) runAction('complete');
+                  }}
+                  style={[styles.actionMenuButton, { backgroundColor: theme.successSoft, opacity: isDone ? 0.5 : 1 }]}
+                >
+                  <Check size={iconSize.md} color={theme.success} />
+                  <Text style={[styles.actionMenuText, { color: theme.success, fontFamily: typography.fontFamilySemiBold }]}>
+                    {t('tasks.swipeComplete')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('tasks.swipePostpone')}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    setActionsVisible(false);
+                    runAction('postpone');
+                  }}
+                  style={[styles.actionMenuButton, { backgroundColor: theme.warningSoft }]}
+                >
+                  <Calendar size={iconSize.md} color={theme.warning} />
+                  <Text style={[styles.actionMenuText, { color: theme.warning, fontFamily: typography.fontFamilySemiBold }]}>
+                    {t('tasks.swipePostpone')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('tasks.swipeDelete')}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    setActionsVisible(false);
+                    runAction('delete');
+                  }}
+                  style={[styles.actionMenuButton, { backgroundColor: theme.errorSoft }]}
+                >
+                  <Trash2 size={iconSize.md} color={theme.error} />
+                  <Text style={[styles.actionMenuText, { color: theme.error, fontFamily: typography.fontFamilySemiBold }]}>
+                    {t('tasks.swipeDelete')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
 
             <View style={styles.metaRow}>
               <View style={[styles.categoryChip, { backgroundColor: catColor + '22' }]}>
                 <View style={[styles.categoryDot, { backgroundColor: catColor }]} />
                 <Text style={[styles.categoryText, { color: catColor, fontFamily: typography.fontFamilySemiBold }]}>
                   {categoryLabel}
+                </Text>
+              </View>
+              <View style={[styles.priorityChip, { backgroundColor: color + '20' }]}>
+                <Text style={[styles.priorityText, { color, fontFamily: typography.fontFamilySemiBold }]}>
+                  {t(`tasks.priority.${task.priority}` as Parameters<typeof t>[0])}
                 </Text>
               </View>
 
@@ -446,11 +506,10 @@ function TaskCardImpl({
               <View
                 style={[
                   styles.statusBadge,
-                  styles.activeBadge,
                   { backgroundColor: theme.infoSoft, shadowColor: theme.shadow.color },
                 ]}
               >
-                <ActivePulse color={theme.primary[500]} reduced={reduced} />
+                <ActivePulse color={theme.primary[500]} />
                 <Text style={[styles.statusText, { color: theme.primary[isDark ? 300 : 600], fontFamily: typography.fontFamilySemiBold }]}>
                   {t('tasks.status.in_progress')}
                 </Text>
@@ -476,7 +535,7 @@ const styles = StyleSheet.create({
   wrapper: {
     position: 'relative',
     marginBottom: spacing.sm,
-    borderRadius: radius.lg,
+    borderRadius: radius.interactive,
     overflow: 'hidden',
   },
   actionBg: {
@@ -485,7 +544,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '100%',
     justifyContent: 'center',
-    borderRadius: radius.lg,
+    borderRadius: radius.interactive,
   },
   // Logical start/end styles mirror automatically with RTL.
   completeAction: {
@@ -507,7 +566,7 @@ const styles = StyleSheet.create({
   },
   card: {
     flexDirection: 'row',
-    borderRadius: radius.lg,
+    borderRadius: radius.interactive,
     borderWidth: 1,
     overflow: 'hidden',
     minHeight: 76,
@@ -547,6 +606,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: -6,
   },
+  actionMenu: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  actionMenuButton: {
+    minHeight: 44,
+    flexGrow: 1,
+    flexBasis: '30%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.pill,
+  },
+  actionMenuText: {
+    fontSize: typography.sizes.xs,
+  },
   title: {
     fontSize: typography.sizes.md,
     // Cairo's Arabic glyphs need more vertical room than Latin fonts; a tight
@@ -578,6 +656,14 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   categoryText: {
+    fontSize: typography.sizes.xs,
+  },
+  priorityChip: {
+    paddingVertical: 3,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
+  },
+  priorityText: {
     fontSize: typography.sizes.xs,
   },
   metaRight: {
@@ -659,10 +745,6 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.pill,
-  },
-  activeBadge: {
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
   },
   activeDot: {
     width: 7,

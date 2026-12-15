@@ -26,6 +26,9 @@ export function HabitCard({ habit, onToggleToday, onEdit, onDelete }: HabitCardP
   const doneToday = habit.completedDates.includes(today);
   const dueToday = isHabitDueOn(habit, today);
   const color = habit.color ?? theme.primary[500];
+  const dueThisWeek = week.filter((day) => day.due).length;
+  const completedThisWeek = week.filter((day) => day.due && day.done).length;
+  const missedEarlierThisWeek = week.some((day) => day.date < today && day.due && !day.done);
 
   useEffect(() => {
     settingsRepository.getOrCreate().then((settings) => setWeekStartsOn(settings.weekStartsOn)).catch(() => {});
@@ -43,7 +46,9 @@ export function HabitCard({ habit, onToggleToday, onEdit, onDelete }: HabitCardP
           </Text>
           <View style={styles.metaRow}>
             <Text style={[styles.meta, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
-              {t('plans.streak')}: {habit.streak} · {t('plans.bestStreak')}: {habit.bestStreak}
+              {t('plans.habitWeeklyProgress')
+                .replace('{done}', String(completedThisWeek))
+                .replace('{due}', String(dueThisWeek))}
             </Text>
             <Text style={[styles.frequency, { color, fontFamily: typography.fontFamilySemiBold }]}>
               {habit.frequency === 'daily' ? t('plans.daily') : habit.frequency === 'weekly' ? t('plans.weekly') : t('plans.custom')}
@@ -65,6 +70,24 @@ export function HabitCard({ habit, onToggleToday, onEdit, onDelete }: HabitCardP
           {doneToday ? <Check size={18} color="#FFFFFF" strokeWidth={3} /> : null}
         </Pressable>
       </View>
+
+      {habit.contextCue ? (
+        <Text style={[styles.planText, { color: theme.text.secondary, fontFamily: typography.fontFamily }]}>
+          {t('plans.habitCue')}: {habit.contextCue}
+        </Text>
+      ) : null}
+      {habit.minimumAction ? (
+        <Text style={[styles.planText, { color: theme.text.secondary, fontFamily: typography.fontFamily }]}>
+          {t('plans.habitMinimumAction')}: {habit.minimumAction}
+        </Text>
+      ) : null}
+      {missedEarlierThisWeek && dueToday && !doneToday ? (
+        <Text style={[styles.recoveryHint, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
+          {habit.minimumAction
+            ? t('plans.habitRecoveryWithAction').replace('{action}', habit.minimumAction)
+            : t('plans.habitRecovery')}
+        </Text>
+      ) : null}
 
       <View style={styles.weekRow}>
         {week.map((day) => {
@@ -142,6 +165,15 @@ const styles = StyleSheet.create({
   },
   frequency: {
     fontSize: typography.sizes.xs,
+  },
+  planText: {
+    fontSize: typography.sizes.xs,
+    marginTop: spacing.xs,
+  },
+  recoveryHint: {
+    fontSize: typography.sizes.xs,
+    lineHeight: typography.sizes.xs * 1.6,
+    marginTop: spacing.xs,
   },
   check: {
     width: 30,

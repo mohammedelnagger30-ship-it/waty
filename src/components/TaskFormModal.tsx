@@ -50,6 +50,8 @@ interface TaskFormModalProps {
 
 const weekDayLabelsAr = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 const weekDayLabelsEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const contextLabelsAr = ['المنزل', 'العمل', 'الخارج', 'مع أشخاص'];
+const contextLabelsEn = ['Home', 'Work', 'Out & about', 'With people'];
 
 const REMINDER_OPTIONS: ReminderOffset[] = ['at_time', '5', '10', '15', '30', '60', 'custom'];
 const reminderLabelKeys: Record<ReminderOffset, TranslationKey> = {
@@ -244,6 +246,23 @@ export function TaskFormModal({ visible, onClose, onSave, onDelete, editingTask,
               multiline
               numberOfLines={2}
             />
+          </View>
+
+          <View style={styles.fieldGap}>
+            <Text style={[styles.fieldLabel, { color: theme.text.secondary, fontFamily: typography.fontFamilySemiBold }]}>
+              {language === 'ar' ? 'السياق أو المكان' : 'Context or place'}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+              {(language === 'ar' ? contextLabelsAr : contextLabelsEn).map((label) => (
+                <Chip
+                  key={label}
+                  selected={task.contextLabel === label}
+                  onPress={() => update({ contextLabel: task.contextLabel === label ? undefined : label })}
+                >
+                  {label}
+                </Chip>
+              ))}
+            </View>
           </View>
 
           {/* Most Important Task */}

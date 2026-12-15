@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { ReactNode } from 'react';
 import { useTheme } from '@/src/context';
-import { spacing, radius, typography } from '@/src/theme';
+import { spacing, radius, typography, elevation, shadow } from '@/src/theme';
 
 interface StatCardProps {
   icon: ReactNode;
@@ -41,12 +41,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: '44%',
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.surface,
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: shadow.surface.offsetY },
+    shadowOpacity: shadow.surface.opacity,
+    shadowRadius: shadow.surface.radius,
+    elevation: elevation.surface,
     gap: 4,
   },
   iconWrap: {

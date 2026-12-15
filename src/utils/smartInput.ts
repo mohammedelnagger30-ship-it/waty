@@ -113,7 +113,7 @@ export function parseSmartInput(raw: string, now: Date = new Date()): SmartInput
   });
 
   if (!date) {
-    consume(/\bبكره\b|\bغدا\b|\bغداً\b/u, () => {
+    consume(/\bبكره\b|\bبكرة\b|\bغدا\b|\bغداً\b/u, () => {
       date = toISODate(addDays(now, 1));
     });
   }

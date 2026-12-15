@@ -29,6 +29,8 @@ export function HabitFormModal({ visible, onClose, onSave, onDelete, editingHabi
   const { t, language } = useI18n();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [contextCue, setContextCue] = useState('');
+  const [minimumAction, setMinimumAction] = useState('');
   const [frequency, setFrequency] = useState<HabitFrequency>('daily');
   const [customDays, setCustomDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [reminderTime, setReminderTime] = useState('09:00');
@@ -39,6 +41,8 @@ export function HabitFormModal({ visible, onClose, onSave, onDelete, editingHabi
     if (editingHabit) {
       setTitle(editingHabit.title);
       setDescription(editingHabit.description ?? '');
+      setContextCue(editingHabit.contextCue ?? '');
+      setMinimumAction(editingHabit.minimumAction ?? '');
       setFrequency(editingHabit.frequency);
       setCustomDays(editingHabit.customDays ?? []);
       setReminderTime(editingHabit.reminderTime ?? '09:00');
@@ -46,6 +50,8 @@ export function HabitFormModal({ visible, onClose, onSave, onDelete, editingHabi
     } else {
       setTitle('');
       setDescription('');
+      setContextCue('');
+      setMinimumAction('');
       setFrequency('daily');
       setCustomDays([1, 2, 3, 4, 5]);
       setReminderTime('09:00');
@@ -63,6 +69,8 @@ export function HabitFormModal({ visible, onClose, onSave, onDelete, editingHabi
       id: editingHabit?.id ?? generateId(),
       title: title.trim(),
       description: description.trim() || undefined,
+      contextCue: contextCue.trim() || undefined,
+      minimumAction: minimumAction.trim() || undefined,
       frequency,
       customDays: frequency === 'custom' ? customDays : undefined,
       reminderTime,
@@ -86,6 +94,18 @@ export function HabitFormModal({ visible, onClose, onSave, onDelete, editingHabi
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <Input label={t('plans.habitTitle')} value={title} onChangeText={setTitle} placeholder={t('plans.habitTitle')} />
         <Input label={t('plans.habitDescription')} value={description} onChangeText={setDescription} multiline numberOfLines={2} />
+        <Input
+          label={t('plans.habitCue')}
+          value={contextCue}
+          onChangeText={setContextCue}
+          placeholder={t('plans.habitCuePlaceholder')}
+        />
+        <Input
+          label={t('plans.habitMinimumAction')}
+          value={minimumAction}
+          onChangeText={setMinimumAction}
+          placeholder={t('plans.habitMinimumActionPlaceholder')}
+        />
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.text.secondary, fontFamily: typography.fontFamilySemiBold }]}>

@@ -96,8 +96,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: typography.sizes.xxl,
-    lineHeight: typography.sizes.xxl * typography.lineHeights.tight,
+    fontSize: typography.sizes.xl,
+    lineHeight: typography.sizes.xl * typography.lineHeights.tight,
   },
   subtitle: {
     fontSize: typography.sizes.md,

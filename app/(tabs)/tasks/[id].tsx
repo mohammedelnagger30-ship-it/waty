@@ -24,6 +24,8 @@ import {
   Circle,
   Copy,
   Link2,
+  MapPin,
+  Gauge,
 } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useAuth, useTheme } from '@/src/context';
@@ -39,7 +41,7 @@ import { LoadingState } from '@/src/components/LoadingState';
 import { PomodoroTimer } from '@/src/components/PomodoroTimer';
 import { TaskFormModal } from '@/src/components/TaskFormModal';
 import { taskRepository, generateId } from '@/src/storage';
-import { Task, TaskStatus, Subtask } from '@/src/storage/entities';
+import { Task, TaskStatus, Subtask, TaskDifficulty } from '@/src/storage/entities';
 import { cancelTaskReminders, rescheduleTaskReminders, scheduleTaskReminders } from '@/src/notifications';
 import {
   priorityColors,
@@ -102,6 +104,7 @@ export default function TaskDetailScreen() {
 
   const handleStatusChange = async (status: TaskStatus) => {
     if (!task) return;
+    const becameDone = status === 'done' && task.status !== 'done';
     if (status === 'done' && task.status !== 'done') {
       const blockers = getUnmetDependencies(task, allTasks);
       if (blockers.length) {
@@ -128,6 +131,14 @@ export default function TaskDetailScreen() {
       }
     }
     await loadTask();
+    if (becameDone) {
+      Alert.alert(t('tasks.difficulty.title'), t('tasks.difficulty.prompt'), [
+        { text: t('tasks.difficulty.easy'), onPress: () => void taskRepository.update(task.id, { completionDifficulty: 'easy' as TaskDifficulty }) },
+        { text: t('tasks.difficulty.medium'), onPress: () => void taskRepository.update(task.id, { completionDifficulty: 'medium' as TaskDifficulty }) },
+        { text: t('tasks.difficulty.hard'), onPress: () => void taskRepository.update(task.id, { completionDifficulty: 'hard' as TaskDifficulty }) },
+        { text: t('common.cancel'), style: 'cancel' },
+      ]);
+    }
   };
 
   const handleSave = async (updated: Task) => {
@@ -368,6 +379,17 @@ export default function TaskDetailScreen() {
           )}
           {task.actualMinutes > 0 && (
             <InfoRow icon={<Timer size={18} color={theme.success} />} label={t('tasks.actualTime')} value={`${task.actualMinutes} ${t('tasks.minutes')}`} theme={theme} />
+          )}
+          {task.contextLabel && (
+            <InfoRow icon={<MapPin size={18} color={theme.primary[500]} />} label={language === 'ar' ? 'السياق' : 'Context'} value={task.contextLabel} theme={theme} />
+          )}
+          {task.completionDifficulty && (
+            <InfoRow
+              icon={<Gauge size={18} color={theme.accent[500]} />}
+              label={t('tasks.difficulty.title')}
+              value={t(`tasks.difficulty.${task.completionDifficulty}` as Parameters<typeof t>[0])}
+              theme={theme}
+            />
           )}
         </Card>
 

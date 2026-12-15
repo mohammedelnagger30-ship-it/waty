@@ -111,6 +111,13 @@ function toRemotePayload(table: EntityType, mutation: SyncMutation): RemotePaylo
   return { user_id: '', id: mutation.id, data, updated_at: updatedAt, deleted_at: null };
 }
 
+function syncTableError(table: EntityType, error: { code?: string; message: string }): Error {
+  if (error.code === 'PGRST205') {
+    return new Error(`Cloud sync table "${table}" is unavailable. Apply supabase/schema.sql in the Supabase SQL editor.`);
+  }
+  return new Error(error.message);
+}
+
 /** Pushes queued local edits (including tombstones) using last-write-wins. */
 export async function pushPendingChanges(userId: string): Promise<number> {
   if (!supabase) return 0;
@@ -132,7 +139,7 @@ export async function pushPendingChanges(userId: string): Promise<number> {
       const { error } = await supabase
         .from(table)
         .upsert(batch, { onConflict: 'user_id,id' });
-      if (error) throw new Error(error.message);
+      if (error) throw syncTableError(table, error);
     }
   }
 
@@ -155,7 +162,7 @@ async function fetchTable(table: EntityType, userId: string): Promise<RemoteRow[
       .eq('user_id', userId)
       .order('updated_at', { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
+    if (error) throw syncTableError(table, error);
     const batch = (data ?? []) as RemoteRow[];
     rows.push(...batch);
     if (batch.length < PAGE_SIZE) break;
@@ -166,9 +173,10 @@ async function fetchTable(table: EntityType, userId: string): Promise<RemoteRow[
 
 export async function fetchRemoteSnapshot(userId: string): Promise<Partial<Record<EntityType, RemoteRow[]>>> {
   const result: Partial<Record<EntityType, RemoteRow[]>> = {};
-  for (const table of ENTITY_TYPES) {
-    result[table] = await fetchTable(table, userId);
-  }
+  const rowsByTable = await Promise.all(ENTITY_TYPES.map((table) => fetchTable(table, userId)));
+  ENTITY_TYPES.forEach((table, index) => {
+    result[table] = rowsByTable[index];
+  });
   return result;
 }
 

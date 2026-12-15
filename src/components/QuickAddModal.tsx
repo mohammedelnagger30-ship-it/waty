@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, StyleSheet, Text, Pressable, TextInput } from 'react-native';
+import { Alert, View, StyleSheet, Text, Pressable, TextInput } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useTheme } from '@/src/context';
 import { useI18n } from '@/src/i18n';
@@ -19,26 +19,36 @@ interface QuickAddModalProps {
   onClose: () => void;
   onAdd: (task: Task) => void | Promise<void>;
   onMoreDetails?: (title: string, date: string, time: string, priority: TaskPriority) => void;
+  initialText?: string;
+  initialDate?: string;
 }
 
-export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails }: QuickAddModalProps) {
+export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails, initialText, initialDate }: QuickAddModalProps) {
   const { theme, isDark } = useTheme();
-  const { t } = useI18n();
+  const { t, isRTL } = useI18n();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(todayISODate());
   const [time, setTime] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [detected, setDetected] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (visible) {
-      setTitle('');
-      setDate(todayISODate());
+      setTitle(initialText?.trim() ?? '');
+      setDate(initialDate ?? todayISODate());
       setTime('');
       setPriority('medium');
-      setDetected([]);
+      if (initialText?.trim()) {
+        const parsed = parseSmartInput(initialText);
+        setDetected(parsed.detected);
+        if (parsed.date) setDate(parsed.date);
+        if (parsed.time) setTime(parsed.time);
+      } else {
+        setDetected([]);
+      }
     }
-  }, [visible]);
+  }, [visible, initialText, initialDate]);
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
@@ -49,7 +59,7 @@ export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails }: QuickA
   };
 
   const handleAdd = async () => {
-    if (!title.trim()) return;
+    if (!title.trim() || saving) return;
     const parsed = parseSmartInput(title);
     const task = createDefaultTask({
       title: (parsed.title || title).trim(),
@@ -57,9 +67,19 @@ export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails }: QuickA
       time: (parsed.time ?? time).trim() || undefined,
       priority,
     });
-    // Wait for storage before closing so the new task is never "lost".
-    await onAdd(task);
-    onClose();
+    setSaving(true);
+    try {
+      await onAdd(task);
+      onClose();
+      Alert.alert(t('tasks.added'));
+    } catch (error) {
+      Alert.alert(
+        t('common.error'),
+        error instanceof Error ? error.message : String(error),
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -81,7 +101,15 @@ export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails }: QuickA
             placeholder={t('tasks.quickAddPlaceholder')}
             placeholderTextColor={theme.text.tertiary}
             autoFocus
-            style={[styles.input, { color: theme.text.primary, fontFamily: typography.fontFamily }]}
+            textAlign={isRTL ? 'right' : 'left'}
+            style={[
+              styles.input,
+              {
+                color: theme.text.primary,
+                fontFamily: typography.fontFamily,
+                writingDirection: isRTL ? 'rtl' : 'ltr',
+              },
+            ]}
             onSubmitEditing={handleAdd}
           />
         </View>
@@ -91,7 +119,11 @@ export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails }: QuickA
             numberOfLines={1}
             style={[
               styles.detected,
-              { color: theme.primary[500], fontFamily: typography.fontFamilySemiBold },
+              {
+                color: theme.primary[500],
+                fontFamily: typography.fontFamilySemiBold,
+                textAlign: isRTL ? 'right' : 'left',
+              },
             ]}
           >
             ✓ {detected.join('  •  ')}
@@ -132,6 +164,7 @@ export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails }: QuickA
 
         {onMoreDetails ? (
           <Pressable
+            disabled={saving}
             onPress={() => {
               const parsed = parseSmartInput(title);
               onMoreDetails(
@@ -150,13 +183,14 @@ export function QuickAddModal({ visible, onClose, onAdd, onMoreDetails }: QuickA
         ) : null}
 
         <View style={styles.actions}>
-          <Button variant="ghost" onPress={onClose}>
+          <Button variant="ghost" onPress={onClose} disabled={saving}>
             {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
             onPress={handleAdd}
-            disabled={!title.trim()}
+            disabled={!title.trim() || saving}
+            loading={saving}
             icon={<Check size={18} color="#FFFFFF" />}
           >
             {t('common.add')}

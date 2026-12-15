@@ -12,6 +12,7 @@ import {
   taskRepository,
   goalRepository,
   planRepository,
+  projectRepository,
   recurringPlanRepository,
   habitRepository,
   reviewRepository,
@@ -35,6 +36,7 @@ const BACKUP_KEYS = [
   'tasks',
   'goals',
   'plans',
+  'projects',
   'recurring_plans',
   'habits',
   'reviews',
@@ -50,7 +52,7 @@ type BackupKey = (typeof BACKUP_KEYS)[number];
 
 // Old backups (version 1) did not include settings; those keys stay optional
 // on import so an old backup never fails or wipes current preferences.
-const OPTIONAL_KEYS: BackupKey[] = ['settings', 'notif_settings', 'task_templates', 'recurring_plans'];
+const OPTIONAL_KEYS: BackupKey[] = ['settings', 'notif_settings', 'task_templates', 'recurring_plans', 'projects'];
 
 // Clearing data keeps only the preferences that keep the app usable.
 const PRESERVE_KEYS: BackupKey[] = ['settings', 'notif_settings'];
@@ -59,6 +61,7 @@ const repositories: Record<BackupKey, { getAll: () => Promise<unknown[]>; replac
   tasks: taskRepository as never,
   goals: goalRepository as never,
   plans: planRepository as never,
+  projects: projectRepository as never,
   recurring_plans: recurringPlanRepository as never,
   habits: habitRepository as never,
   reviews: reviewRepository as never,

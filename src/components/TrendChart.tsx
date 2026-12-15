@@ -10,7 +10,7 @@ interface TrendChartProps {
 }
 
 /** Lightweight SVG area chart built on react-native-svg (already installed). */
-export function TrendChart({ values, color, height = 110 }: TrendChartProps) {
+export const TrendChart = React.memo(function TrendChart({ values, color, height = 110 }: TrendChartProps) {
   const responsive = useResponsive();
   const chartWidth = Math.max(80, responsive.contentWidth - 96);
 
@@ -59,7 +59,7 @@ export function TrendChart({ values, color, height = 110 }: TrendChartProps) {
       </Svg>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

@@ -1,9 +1,10 @@
-import { Task, Goal, Plan, RecurringPlan, Habit, DailyReview, Settings, PomodoroSession, TaskReminder, NotificationSettings, WeeklyReview, TaskTemplate } from './entities';
+import { Task, Goal, Plan, Project, RecurringPlan, Habit, DailyReview, Settings, PomodoroSession, TaskReminder, NotificationSettings, WeeklyReview, TaskTemplate } from './entities';
 import { createRepository, getActiveNamespace, invalidateRepositoryCache, nowISO, Repository } from './repository';
 
 export const taskRepository: Repository<Task> = createRepository<Task>('tasks');
 export const goalRepository: Repository<Goal> = createRepository<Goal>('goals');
 export const planRepository: Repository<Plan> = createRepository<Plan>('plans');
+export const projectRepository: Repository<Project> = createRepository<Project>('projects');
 export const recurringPlanRepository: Repository<RecurringPlan> = createRepository<RecurringPlan>('recurring_plans');
 export const habitRepository: Repository<Habit> = createRepository<Habit>('habits');
 export const reviewRepository: Repository<DailyReview> = createRepository<DailyReview>('reviews');

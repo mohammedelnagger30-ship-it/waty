@@ -38,15 +38,9 @@ export function Chip({ children, selected = false, onPress, color }: ChipProps) 
       style={[
         styles.chip,
         {
-          // Colors stay in plain styles so a theme/palette or selection change
-          // is reflected immediately; only the press feedback is animated.
           backgroundColor: selected ? chipColor : theme.surfaceSecondary,
           borderColor: selected ? chipColor : theme.border,
-          borderWidth: selected ? 2 : 1.5,
-          shadowColor: chipColor,
-          shadowOpacity: selected ? (theme.isDark ? 0.42 : 0.26) : 0,
-          shadowRadius: selected ? 9 : 0,
-          elevation: selected && !theme.isDark ? 4 : 0,
+          borderWidth: 1,
         },
         pressStyle,
       ]}

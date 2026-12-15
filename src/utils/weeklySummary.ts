@@ -14,6 +14,7 @@ export interface WeeklySummaryInput {
   moods: ReviewMood[];
   wentWell?: string;
   improve?: string;
+  nextAction?: string;
 }
 
 const MOOD_LABELS: Record<ReviewMood, { ar: string; en: string }> = {
@@ -46,6 +47,7 @@ export function buildWeeklySummary(input: WeeklySummaryInput): string {
   const mood = dominantMood(input.moods);
   const well = tidy(input.wentWell);
   const improve = tidy(input.improve);
+  const nextAction = tidy(input.nextAction);
 
   if (input.language === 'ar') {
     const lines = [
@@ -56,6 +58,7 @@ export function buildWeeklySummary(input: WeeklySummaryInput): string {
     if (mood) lines.push(`المزاج الغالب: ${MOOD_LABELS[mood].ar}.`);
     if (well) lines.push(`ما نجح: ${well}`);
     if (improve) lines.push(`التركيز الأسبوع الجاي: ${improve}`);
+    if (nextAction) lines.push(`الخطوة المختارة للأسبوع القادم: ${nextAction}`);
     return lines.join('\n');
   }
 
@@ -67,5 +70,6 @@ export function buildWeeklySummary(input: WeeklySummaryInput): string {
   if (mood) lines.push(`Dominant mood: ${MOOD_LABELS[mood].en}.`);
   if (well) lines.push(`What worked: ${well}`);
   if (improve) lines.push(`Next week's focus: ${improve}`);
+  if (nextAction) lines.push(`Chosen next step: ${nextAction}`);
   return lines.join('\n');
 }

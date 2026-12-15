@@ -14,7 +14,7 @@ import { useRouter } from 'expo-router';
 import { useAuth, useTheme } from '@/src/context';
 import { useI18n } from '@/src/i18n';
 import { spacing, typography, radius, iconSize } from '@/src/theme';
-import { Button, Card, Input, ScreenHeader, SectionHeader } from '@/src/components';
+import { Button, Card, Input, ScreenHeader } from '@/src/components';
 import { useKeyboardInset } from '@/src/hooks/useKeyboardInset';
 
 export default function AccountScreen() {
@@ -62,7 +62,10 @@ export default function AccountScreen() {
       <ScreenHeader
         title={t('account.title')}
         subtitle={t('account.subtitle')}
-        onBack={() => router.back()}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace('/(tabs)/more');
+        }}
       />
 
       <ScrollView
@@ -70,23 +73,29 @@ export default function AccountScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Card style={styles.section}>
-          <SectionHeader
-            icon={<Cloud size={iconSize.lg} color={theme.primary[500]} />}
-            title={user ? t('account.signedInAs') : t('account.guest')}
-            color={theme.primary[500]}
-          />
+        <Card style={styles.statusCard}>
+          <View style={styles.statusHeader}>
+            <View style={[styles.statusIcon, { backgroundColor: theme.primary[500] + '16' }]}>
+              <Cloud size={iconSize.xl} color={theme.primary[500]} />
+            </View>
+            <View style={styles.statusCopy}>
+              <Text style={[styles.statusTitle, { color: theme.text.primary, fontFamily: typography.fontFamilySemiBold }]}>
+                {user ? t('account.signedInAs') : t('account.guest')}
+              </Text>
+              {user ? (
+                <Text style={[styles.email, { color: theme.text.primary, fontFamily: typography.fontFamilySemiBold }]}>
+                  {user.email}
+                </Text>
+              ) : null}
+            </View>
+            <View style={[styles.statusDot, { backgroundColor: user ? theme.success : theme.text.tertiary }]} />
+          </View>
           {user ? (
-            <>
-              <Text style={[styles.email, { color: theme.text.primary, fontFamily: typography.fontFamilySemiBold }]}>
-                {user.email}
-              </Text>
-              <Text style={[styles.desc, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
-                {statusText}
-              </Text>
-            </>
+            <Text style={[styles.statusText, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
+              {statusText}
+            </Text>
           ) : (
-            <Text style={[styles.desc, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
+            <Text style={[styles.statusText, { color: theme.text.tertiary, fontFamily: typography.fontFamily }]}>
               {t('account.guestDesc')}
             </Text>
           )}
@@ -105,6 +114,7 @@ export default function AccountScreen() {
           <Card style={styles.section}>
             <Button
               variant="outline"
+              fullWidth
               loading={syncStatus === 'syncing'}
               onPress={() => void syncNow()}
               icon={<RefreshCw size={18} color={theme.primary[600]} />}
@@ -114,6 +124,7 @@ export default function AccountScreen() {
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
             <Button
               variant="danger"
+              fullWidth
               loading={busy}
               onPress={handleSignOut}
               icon={<LogOut size={18} color="#FFFFFF" />}
@@ -211,8 +222,21 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: spacing.lg },
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   section: { marginBottom: spacing.md, gap: spacing.sm },
+  statusCard: { marginBottom: spacing.md, padding: spacing.md },
+  statusHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  statusIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusCopy: { flex: 1, gap: 2 },
+  statusTitle: { fontSize: typography.sizes.sm },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: typography.sizes.sm, lineHeight: 20, marginTop: spacing.sm },
   desc: { fontSize: typography.sizes.xs, lineHeight: 18 },
   email: { fontSize: typography.sizes.md },
   buttonRow: { flexDirection: 'row', gap: spacing.sm },

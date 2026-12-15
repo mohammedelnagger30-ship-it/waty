@@ -11,13 +11,14 @@ interface ToggleProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
 }
 
 const TOGGLE_TIMING = { duration: 220, easing: Easing.out(Easing.cubic) };
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const AnimatedView = Animated.createAnimatedComponent(View);
 
-export function Toggle({ value, onValueChange, disabled = false }: ToggleProps) {
+export function Toggle({ value, onValueChange, disabled = false, accessibilityLabel }: ToggleProps) {
   const { theme } = useTheme();
   const { isRTL } = useI18n();
   const activeColor = theme.primary[500];
@@ -49,7 +50,9 @@ export function Toggle({ value, onValueChange, disabled = false }: ToggleProps) 
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       disabled={disabled}
+      hitSlop={8}
       accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value, disabled }}
       style={[
         styles.container,

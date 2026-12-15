@@ -50,10 +50,10 @@ export interface Theme {
  * layered borders/text so active states can rise above the background.
  */
 const lightBase: Omit<Theme, 'isDark' | 'primary' | 'secondary' | 'accent' | 'tab'> = {
-  background: '#F4F6FA',
+  background: '#F7F8FC',
   surface: '#FFFFFF',
-  surfaceSecondary: '#EDF1F7',
-  surfaceTertiary: '#E1E7F0',
+  surfaceSecondary: '#F1F3F8',
+  surfaceTertiary: '#E7EBF3',
   success: '#15803D',
   warning: '#B45309',
   error: '#DC2626',
@@ -65,11 +65,11 @@ const lightBase: Omit<Theme, 'isDark' | 'primary' | 'secondary' | 'accent' | 'ta
   text: {
     primary: '#0F172A',
     secondary: '#475569',
-    tertiary: '#8493A8',
+    tertiary: '#667085',
     inverse: '#FFFFFF',
   },
-  border: '#DCE3ED',
-  borderStrong: '#B8C3D3',
+  border: '#E3E7EF',
+  borderStrong: '#C9D1DF',
   overlay: 'rgba(15, 23, 42, 0.44)',
   shadow: {
     color: 'rgba(15, 23, 42, 0.07)',

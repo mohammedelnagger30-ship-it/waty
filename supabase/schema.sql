@@ -35,6 +35,7 @@ begin
     'tasks',
     'goals',
     'plans',
+    'projects',
     'recurring_plans',
     'habits',
     'reviews',
@@ -84,3 +85,5 @@ begin
     );
   end loop;
 end $$;
+
+notify pgrst, 'reload schema';

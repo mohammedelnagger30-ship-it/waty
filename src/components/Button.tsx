@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 import { useTheme } from '@/src/context';
 import { usePressAnimation } from '@/src/hooks/usePressAnimation';
 import { haptics } from '@/src/utils/haptics';
-import { spacing, radius, typography } from '@/src/theme';
+import { spacing, radius, elevation, shadow, typography } from '@/src/theme';
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
@@ -63,6 +63,8 @@ export function Button({
   return (
     <AnimatedPressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: inactive }}
       onPressIn={() => {
         onPressIn();
         if (!inactive) haptics.selection();
@@ -74,14 +76,14 @@ export function Button({
         {
           backgroundColor: vs.bg,
           borderColor: vs.border,
-          borderWidth: variant === 'outline' ? 1.5 : filled ? 1 : 0,
+          borderWidth: variant === 'outline' ? 1 : filled ? 1 : 0,
           paddingVertical: sz.paddingVertical,
           paddingHorizontal: sz.paddingHorizontal,
-          shadowColor: filled ? vs.bg : 'transparent',
-          shadowOpacity: filled ? (theme.isDark ? 0.3 : 0.22) : 0,
-          shadowRadius: filled ? 12 : 0,
-          shadowOffset: { width: 0, height: filled ? 5 : 0 },
-          elevation: filled && !theme.isDark ? 4 : 0,
+          shadowColor: filled ? theme.shadow.color : 'transparent',
+          shadowOpacity: filled ? shadow.floating.opacity : 0,
+          shadowRadius: filled ? shadow.floating.radius : 0,
+          shadowOffset: { width: 0, height: filled ? shadow.floating.offsetY : 0 },
+          elevation: filled ? elevation.floating : 0,
         },
         fullWidth && styles.fullWidth,
         style,
@@ -117,7 +119,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
   },
   fullWidth: {
     width: '100%',

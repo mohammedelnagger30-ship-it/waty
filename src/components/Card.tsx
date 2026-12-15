@@ -1,7 +1,7 @@
 import { View, Pressable, StyleSheet, type ViewStyle } from 'react-native';
 import { ReactNode } from 'react';
 import { useTheme } from '@/src/context';
-import { spacing, radius } from '@/src/theme';
+import { spacing, radius, elevation, shadow } from '@/src/theme';
 
 interface CardProps {
   children: ReactNode;
@@ -17,12 +17,12 @@ export function Card({ children, style, padded = true, onPress }: CardProps) {
     styles.card,
     {
       backgroundColor: theme.surface,
-      borderRadius: radius.lg,
+      borderRadius: onPress ? radius.interactive : radius.surface,
       shadowColor: theme.shadow.color,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 1,
-      shadowRadius: 8,
-      elevation: 3,
+      shadowOffset: { width: 0, height: shadow.surface.offsetY },
+      shadowOpacity: shadow.surface.opacity,
+      shadowRadius: shadow.surface.radius,
+      elevation: elevation.surface,
       borderWidth: 1,
       borderColor: theme.border,
     },

@@ -18,6 +18,7 @@ import {
 } from '@/src/storage';
 import type { Task, Goal, Habit, DailyReview, WeeklyReview, ReviewMood } from '@/src/storage/entities';
 import { buildWeeklySummary } from '@/src/utils/weeklySummary';
+import { isHabitDueOn } from '@/src/utils/habitUtils';
 
 function toISODate(d: Date): string {
   const y = d.getFullYear();
@@ -47,6 +48,7 @@ export default function WeeklyReviewScreen() {
   const [weeklyReviews, setWeeklyReviews] = useState<WeeklyReview[]>([]);
   const [whatWentWell, setWhatWentWell] = useState('');
   const [whatToImprove, setWhatToImprove] = useState('');
+  const [nextAction, setNextAction] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [summary, setSummary] = useState('');
@@ -76,6 +78,7 @@ export default function WeeklyReviewScreen() {
     const current = wrvs.find((r) => r.weekStart === startStr);
     setWhatWentWell(current?.whatWentWell ?? '');
     setWhatToImprove(current?.whatToImprove ?? '');
+    setNextAction(current?.nextAction ?? '');
     setNote(current?.note ?? '');
     setSummary('');
   }, [startStr]);
@@ -92,21 +95,28 @@ export default function WeeklyReviewScreen() {
     const goalProgress = activeGoals.length
       ? Math.round(activeGoals.reduce((sum, goal) => sum + (goal.progress || 0), 0) / activeGoals.length)
       : 0;
-    const habitRate = habits.length
-      ? Math.round(
-          (habits.reduce(
-            (sum, habit) => sum + habit.completedDates.filter((d) => d >= startStr && d <= endStr).length,
-            0,
-          ) /
-            (habits.length * 7)) *
-            100,
-        )
-      : 0;
+    const today = toISODate(new Date());
+    const weekDates = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(weekStart);
+      date.setDate(date.getDate() + index);
+      return toISODate(date);
+    }).filter((date) => date <= today);
+    const dueHabitDays = habits.reduce(
+      (total, habit) => total + weekDates.filter((date) => isHabitDueOn(habit, date)).length,
+      0,
+    );
+    const completedHabitDays = habits.reduce(
+      (total, habit) =>
+        total +
+        weekDates.filter((date) => isHabitDueOn(habit, date) && habit.completedDates.includes(date)).length,
+      0,
+    );
+    const habitRate = dueHabitDays ? Math.round((completedHabitDays / dueHabitDays) * 100) : 0;
     const moods: ReviewMood[] = reviews
       .filter((review) => review.date >= startStr && review.date <= endStr)
       .map((review) => review.mood);
     return { due: dueTasks.length, completed, completionRate, goalProgress, habitRate, moods };
-  }, [tasks, goals, habits, reviews, startStr, endStr]);
+  }, [tasks, goals, habits, reviews, startStr, endStr, weekStart]);
 
   const handleSave = useCallback(async () => {
     try {
@@ -123,6 +133,7 @@ export default function WeeklyReviewScreen() {
         moods: stats.moods,
         whatWentWell: whatWentWell.trim() || undefined,
         whatToImprove: whatToImprove.trim() || undefined,
+        nextAction: nextAction.trim() || undefined,
         note: note.trim() || undefined,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
@@ -139,7 +150,7 @@ export default function WeeklyReviewScreen() {
     } finally {
       setSaving(false);
     }
-  }, [weeklyReviews, startStr, stats, whatWentWell, whatToImprove, note, load, t]);
+  }, [weeklyReviews, startStr, stats, whatWentWell, whatToImprove, nextAction, note, load, t]);
 
   const previous = useMemo(
     () => weeklyReviews.filter((r) => r.weekStart !== startStr).sort((a, b) => b.weekStart.localeCompare(a.weekStart)).slice(0, 6),
@@ -166,11 +177,12 @@ export default function WeeklyReviewScreen() {
       moods: stats.moods,
       wentWell: whatWentWell,
       improve: whatToImprove,
+      nextAction,
     });
     setSummary(text);
     setNote((current) => (current.trim() ? `${current.trim()}\n\n${text}` : text));
     Alert.alert(t('weekly.title'), t('weekly.summaryInNote'));
-  }, [language, startStr, endStr, stats, whatWentWell, whatToImprove, t]);
+  }, [language, startStr, endStr, stats, whatWentWell, whatToImprove, nextAction, t]);
 
   const handleShareSummary = useCallback(async () => {
     if (!summary) return;
@@ -231,6 +243,34 @@ export default function WeeklyReviewScreen() {
             color={theme.warning}
           />
         </View>
+
+        <Card style={styles.visualCard}>
+          <View style={styles.summaryHeader}>
+            <Sparkles size={18} color={theme.primary[500]} />
+            <Text style={[styles.sectionTitle, { color: theme.text.primary, fontFamily: typography.fontFamilyBold }]}>
+              {t('weekly.visualTitle')}
+            </Text>
+          </View>
+          {[
+            { label: t('weekly.rate'), value: stats.completionRate, color: theme.primary[500] },
+            { label: t('weekly.goals'), value: stats.goalProgress, color: theme.accent[500] },
+            { label: t('weekly.habits'), value: stats.habitRate, color: theme.warning },
+          ].map((item) => (
+            <View key={item.label} style={styles.visualRow}>
+              <View style={styles.visualLabelRow}>
+                <Text style={[styles.visualLabel, { color: theme.text.secondary, fontFamily: typography.fontFamily }]}>
+                  {item.label}
+                </Text>
+                <Text style={[styles.visualValue, { color: item.color, fontFamily: typography.fontFamilyBold }]}>
+                  {item.value}%
+                </Text>
+              </View>
+              <View style={[styles.visualTrack, { backgroundColor: theme.surfaceTertiary }]}>
+                <View style={[styles.visualFill, { width: `${item.value}%`, backgroundColor: item.color }]} />
+              </View>
+            </View>
+          ))}
+        </Card>
 
         <Card style={styles.section}>
           <View style={styles.summaryHeader}>
@@ -314,6 +354,14 @@ export default function WeeklyReviewScreen() {
             ))}
           </View>
           <Input
+            label={t('weekly.nextAction')}
+            value={nextAction}
+            onChangeText={setNextAction}
+            placeholder={t('weekly.nextActionPlaceholder')}
+            multiline
+            numberOfLines={2}
+          />
+          <Input
             label={t('weekly.note')}
             value={note}
             onChangeText={setNote}
@@ -354,6 +402,11 @@ export default function WeeklyReviewScreen() {
                   {review.whatWentWell ? (
                     <Text numberOfLines={3} style={[styles.previousNote, { color: theme.text.secondary, fontFamily: typography.fontFamily }]}>
                       {review.whatWentWell}
+                    </Text>
+                  ) : null}
+                  {review.nextAction ? (
+                    <Text numberOfLines={2} style={[styles.previousNote, { color: theme.text.secondary, fontFamily: typography.fontFamily }]}>
+                      {t('weekly.nextAction')}: {review.nextAction}
                     </Text>
                   ) : null}
                 </View>
@@ -400,6 +453,13 @@ const styles = StyleSheet.create({
   section: { marginBottom: spacing.md, gap: spacing.sm },
   sectionTitle: { fontSize: typography.sizes.md },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  visualCard: { marginBottom: spacing.md, gap: spacing.sm },
+  visualRow: { gap: spacing.xs },
+  visualLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  visualLabel: { fontSize: typography.sizes.sm },
+  visualValue: { fontSize: typography.sizes.sm },
+  visualTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  visualFill: { height: 8, borderRadius: 4 },
   cardDesc: { fontSize: typography.sizes.xs },
   summaryBox: {
     borderWidth: 1,

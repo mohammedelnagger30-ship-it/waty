@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, StyleSheet, Text, ScrollView, FlatList, RefreshControl, Alert, Pressable } from 'react-native';
 import { CheckSquare, Calendar, ListChecks, X, Undo2, AlertTriangle, GitBranch, Zap, Check, ChevronRight } from 'lucide-react-native';
@@ -86,6 +86,7 @@ export default function TasksScreen() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [undoTasks, setUndoTasks] = useState<Task[]>([]);
+  const lastLoadedVersion = useRef<number | null>(null);
 
   const loadTasks = useCallback(async () => {
     const all = await taskRepository.getAll();
@@ -94,9 +95,13 @@ export default function TasksScreen() {
     setRefreshing(false);
   }, []);
 
-  // Tabs stay mounted, so reload whenever this screen becomes visible.
-  // Otherwise a task created/deleted on another screen stays stale here.
-  useFocusEffect(useCallback(() => { void loadTasks(); }, [loadTasks, dataVersion]));
+  // Reload only when account data actually changed. A tab tap with unchanged
+  // data must stay instant; the repository already caches these reads.
+  useFocusEffect(useCallback(() => {
+    if (lastLoadedVersion.current === dataVersion) return;
+    lastLoadedVersion.current = dataVersion;
+    void loadTasks();
+  }, [loadTasks, dataVersion]));
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);

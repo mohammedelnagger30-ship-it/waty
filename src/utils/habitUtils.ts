@@ -5,6 +5,8 @@ import { addDays } from './taskUtils';
 export interface HabitInput {
   title: string;
   description?: string;
+  contextCue?: string;
+  minimumAction?: string;
   frequency: HabitFrequency;
   customDays?: number[];
   color?: string;
@@ -24,6 +26,8 @@ export function createHabit(input: HabitInput): Habit {
     id: generateId(),
     title: input.title,
     description: input.description,
+    contextCue: input.contextCue,
+    minimumAction: input.minimumAction,
     frequency: input.frequency,
     customDays: input.customDays ?? [],
     streak: 0,
@@ -41,9 +45,11 @@ function dayOfWeek(dateStr: string): number {
 }
 
 export function isHabitDueOn(habit: Habit, dateStr: string): boolean {
+  const createdDate = habit.createdAt.split('T')[0] ?? todayISODate();
+  if (dateStr < createdDate) return false;
   if (habit.frequency === 'daily') return true;
   if (habit.frequency === 'custom') return (habit.customDays ?? []).includes(dayOfWeek(dateStr));
-  const createdDay = dayOfWeek(habit.createdAt.split('T')[0] ?? todayISODate());
+  const createdDay = dayOfWeek(createdDate);
   return dayOfWeek(dateStr) === createdDay;
 }
 

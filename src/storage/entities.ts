@@ -5,8 +5,10 @@ export type RepeatType = 'none' | 'daily' | 'weekly' | 'monthly' | 'custom';
 export type GoalStatus = 'active' | 'completed' | 'paused';
 export type GoalType = 'short' | 'mid' | 'long';
 export type GoalProgressMode = 'auto' | 'manual';
+export type ProjectStatus = 'active' | 'archived';
 export type HabitFrequency = 'daily' | 'weekly' | 'custom';
 export type ReviewMood = 'great' | 'good' | 'okay' | 'bad';
+export type TaskDifficulty = 'easy' | 'medium' | 'hard';
 export type PaletteId = 'indigo' | 'ocean' | 'emerald' | 'amber' | 'rose' | 'slate';
 
 export interface Milestone {
@@ -43,6 +45,7 @@ export interface Task {
   notes?: string;
   goalId?: string;
   planId?: string;
+  projectId?: string;
   actualMinutes: number; // tracked focus time
   pomodoroSessions: number;
   createdAt: string;
@@ -59,6 +62,10 @@ export interface Task {
   reminderCustomMinutes?: number; // used when 'custom' is selected
   /** Alarm tone used for the "at time" reminder. Falls back to global setting. */
   alarmSound?: AlarmSoundId;
+  /** Optional completion difficulty; used to improve estimates, never as a score. */
+  completionDifficulty?: TaskDifficulty;
+  /** Lightweight context label such as home, work or on-the-go. */
+  contextLabel?: string;
   /** Links an auto-generated occurrence to its recurring definition. */
   recurringPlanId?: string;
 }
@@ -123,6 +130,16 @@ export interface Plan {
   updatedAt: string;
 }
 
+export interface Project {
+  id: string;
+  title: string;
+  description?: string;
+  deadline?: string;
+  status: ProjectStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type RecurringPlanMode = 'weekdays' | 'interval';
 
 /**
@@ -157,6 +174,8 @@ export interface Habit {
   id: string;
   title: string;
   description?: string;
+  contextCue?: string;
+  minimumAction?: string;
   frequency: HabitFrequency;
   customDays?: number[];
   streak: number;
@@ -282,9 +301,10 @@ export interface WeeklyReview {
   moods: ReviewMood[];
   whatWentWell?: string;
   whatToImprove?: string;
+  nextAction?: string;
   note?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export type EntityType = 'tasks' | 'goals' | 'plans' | 'recurring_plans' | 'habits' | 'reviews' | 'settings' | 'pomodoros' | 'reminders' | 'notif_settings' | 'weekly_reviews' | 'task_templates';
+export type EntityType = 'tasks' | 'goals' | 'plans' | 'projects' | 'recurring_plans' | 'habits' | 'reviews' | 'settings' | 'pomodoros' | 'reminders' | 'notif_settings' | 'weekly_reviews' | 'task_templates';

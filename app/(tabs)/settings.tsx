@@ -29,7 +29,7 @@ import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { useAuth, useTheme } from '@/src/context';
 import { useFontScale } from '@/src/context/FontScaleProvider';
-import { useI18n, Language } from '@/src/i18n';
+import { useI18n, Language, type TranslationKey } from '@/src/i18n';
 import { palettes, spacing, typography, radius, iconSize, type PaletteDefinition } from '@/src/theme';
 import type { PaletteId } from '@/src/storage/entities';
 import { haptics } from '@/src/utils/haptics';
@@ -41,13 +41,13 @@ import { settingsRepository } from '@/src/storage';
 import { Settings } from '@/src/storage/entities';
 import { useAppUpdate, getCurrentVersion } from '@/src/updates';
 
-const TAB_NAMES = ['index', 'tasks', 'plans', 'stats', 'settings'] as const;
-const TAB_LABEL_KEYS: Record<(typeof TAB_NAMES)[number], string> = {
+const TAB_NAMES = ['index', 'tasks', 'calendar', 'more'] as const;
+type TabName = (typeof TAB_NAMES)[number];
+const TAB_LABEL_KEYS: Record<(typeof TAB_NAMES)[number], TranslationKey> = {
   index: 'tab.today',
   tasks: 'tab.tasks',
-  plans: 'tab.plans',
-  stats: 'tab.stats',
-  settings: 'tab.settings',
+  calendar: 'tab.calendar',
+  more: 'tab.more',
 };
 
 interface NavRowProps {
@@ -169,10 +169,14 @@ export default function SettingsScreen() {
   const { check, checking } = useAppUpdate();
   const router = useRouter();
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [weeklyTaskGoalDraft, setWeeklyTaskGoalDraft] = useState('20');
+  const [weeklyFocusGoalDraft, setWeeklyFocusGoalDraft] = useState('300');
 
   const loadSettings = useCallback(async () => {
     const s = await settingsRepository.getOrCreate();
     setSettings(s);
+    setWeeklyTaskGoalDraft(String(s.weeklyTaskGoal ?? 20));
+    setWeeklyFocusGoalDraft(String(s.weeklyFocusGoal ?? 300));
   }, []);
 
   useEffect(() => {
@@ -186,8 +190,8 @@ export default function SettingsScreen() {
     await settingsRepository.patch(updates);
   };
 
-  const getTabNames = (): string[] => {
-    const stored = (settings?.tabOrder ?? []).filter((name) =>
+  const getTabNames = (): TabName[] => {
+    const stored = (settings?.tabOrder ?? []).filter((name): name is TabName =>
       (TAB_NAMES as readonly string[]).includes(name),
     );
     TAB_NAMES.forEach((name) => {
@@ -196,7 +200,7 @@ export default function SettingsScreen() {
     return stored;
   };
 
-  const moveTab = async (name: string, delta: number) => {
+  const moveTab = async (name: TabName, delta: number) => {
     const names = getTabNames();
     const from = names.indexOf(name);
     const to = from + delta;
@@ -212,6 +216,18 @@ export default function SettingsScreen() {
     setPalette(id);
   };
 
+  const saveWeeklyTaskGoal = async () => {
+    const goal = Math.max(1, Math.round(Number(weeklyTaskGoalDraft) || settings?.weeklyTaskGoal || 20));
+    setWeeklyTaskGoalDraft(String(goal));
+    await updateSettings({ weeklyTaskGoal: goal });
+  };
+
+  const saveWeeklyFocusGoal = async () => {
+    const goal = Math.max(1, Math.round(Number(weeklyFocusGoalDraft) || settings?.weeklyFocusGoal || 300));
+    setWeeklyFocusGoalDraft(String(goal));
+    await updateSettings({ weeklyFocusGoal: goal });
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <ScreenHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
@@ -219,6 +235,9 @@ export default function SettingsScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + keyboardInset }]}
         showsVerticalScrollIndicator={false}
       >
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('settings.group.appearance')}
+        </Text>
         <Card style={styles.section}>
           <SectionHeader
             icon={<Globe size={iconSize.lg} color={theme.primary[500]} />}
@@ -292,6 +311,9 @@ export default function SettingsScreen() {
           </View>
         </Card>
 
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('settings.group.productivity')}
+        </Text>
         <Card style={styles.section}>
           <SectionHeader
             icon={<Target size={iconSize.lg} color={theme.success} />}
@@ -303,8 +325,10 @@ export default function SettingsScreen() {
               {t('settings.weeklyTasksGoal')}
             </Text>
             <TextInput
-              value={String(settings?.weeklyTaskGoal ?? 20)}
-              onChangeText={(value) => void updateSettings({ weeklyTaskGoal: Math.max(1, Number(value) || 1) })}
+              value={weeklyTaskGoalDraft}
+              onChangeText={setWeeklyTaskGoalDraft}
+              onBlur={() => void saveWeeklyTaskGoal()}
+              accessibilityLabel={t('settings.weeklyTasksGoal')}
               keyboardType="number-pad"
               style={[styles.goalInput, { color: theme.text.primary, borderColor: theme.border, fontFamily: typography.fontFamily }]}
             />
@@ -314,14 +338,19 @@ export default function SettingsScreen() {
               {t('settings.weeklyFocusGoal')}
             </Text>
             <TextInput
-              value={String(settings?.weeklyFocusGoal ?? 300)}
-              onChangeText={(value) => void updateSettings({ weeklyFocusGoal: Math.max(1, Number(value) || 1) })}
+              value={weeklyFocusGoalDraft}
+              onChangeText={setWeeklyFocusGoalDraft}
+              onBlur={() => void saveWeeklyFocusGoal()}
+              accessibilityLabel={t('settings.weeklyFocusGoal')}
               keyboardType="number-pad"
               style={[styles.goalInput, { color: theme.text.primary, borderColor: theme.border, fontFamily: typography.fontFamily }]}
             />
           </View>
         </Card>
 
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('settings.group.navigation')}
+        </Text>
         <Card style={styles.section}>
           <SectionHeader
             icon={<Repeat size={iconSize.lg} color={theme.secondary[500]} />}
@@ -332,16 +361,25 @@ export default function SettingsScreen() {
           {getTabNames().map((name, index) => (
             <View key={name} style={styles.tabOrderRow}>
               <Text style={[styles.navTitle, { color: theme.text.secondary, fontFamily: typography.fontFamily }]}>
-                {t(TAB_LABEL_KEYS[name as keyof typeof TAB_LABEL_KEYS] as Parameters<typeof t>[0])}
+                {t(TAB_LABEL_KEYS[name])}
               </Text>
-              <Pressable disabled={index === 0} onPress={() => void moveTab(name, -1)} hitSlop={8} style={{ padding: 4, opacity: index === 0 ? 0.3 : 1 }}>
+              <Pressable
+                disabled={index === 0}
+                onPress={() => void moveTab(name, -1)}
+                accessibilityRole="button"
+                accessibilityLabel={t('settings.moveTabUp').replace('{tab}', t(TAB_LABEL_KEYS[name]))}
+                hitSlop={8}
+                style={[styles.tabOrderButton, { opacity: index === 0 ? 0.3 : 1 }]}
+              >
                 <ChevronUp size={iconSize.md} color={theme.text.secondary} />
               </Pressable>
               <Pressable
                 disabled={index === getTabNames().length - 1}
                 onPress={() => void moveTab(name, 1)}
+                accessibilityRole="button"
+                accessibilityLabel={t('settings.moveTabDown').replace('{tab}', t(TAB_LABEL_KEYS[name]))}
                 hitSlop={8}
-                style={{ padding: 4, opacity: index === getTabNames().length - 1 ? 0.3 : 1 }}
+                style={[styles.tabOrderButton, { opacity: index === getTabNames().length - 1 ? 0.3 : 1 }]}
               >
                 <ChevronDown size={iconSize.md} color={theme.text.secondary} />
               </Pressable>
@@ -349,6 +387,9 @@ export default function SettingsScreen() {
           ))}
         </Card>
 
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('settings.group.app')}
+        </Text>
         <Card style={styles.section}>
           <NavRow
             icon={<Cloud size={iconSize.lg} color={theme.info} />}
@@ -356,7 +397,12 @@ export default function SettingsScreen() {
             description={t('account.subtitle')}
             onPress={() => router.push('/account')}
           />
-          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        </Card>
+
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('settings.group.tools')}
+        </Text>
+        <Card style={styles.section}>
           <NavRow
             icon={<Bell size={iconSize.lg} color={theme.primary[500]} />}
             title={t('notifications.title')}
@@ -397,7 +443,12 @@ export default function SettingsScreen() {
             description={t('settings.weeklyReviewDesc')}
             onPress={() => router.push('/weekly-review')}
           />
-          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        </Card>
+
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('more.section.data')}
+        </Text>
+        <Card style={styles.section}>
           <NavRow
             icon={<DownloadCloud size={iconSize.lg} color={theme.info} />}
             title={t('update.check')}
@@ -415,6 +466,9 @@ export default function SettingsScreen() {
           />
         </Card>
 
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('settings.group.reminders')}
+        </Text>
         {settings && (
           <Card style={styles.section}>
             <View style={styles.toggleRow}>
@@ -431,6 +485,7 @@ export default function SettingsScreen() {
               </View>
               <Toggle
                 value={settings.autoRolloverEnabled}
+                accessibilityLabel={t('settings.autoRollover')}
                 onValueChange={(v) => updateSettings({ autoRolloverEnabled: v })}
               />
             </View>
@@ -449,12 +504,16 @@ export default function SettingsScreen() {
               </View>
               <Toggle
                 value={settings.showHijriDate}
+                accessibilityLabel={t('settings.hijriDate')}
                 onValueChange={(v) => updateSettings({ showHijriDate: v })}
               />
             </View>
           </Card>
         )}
 
+        <Text style={[styles.groupHeading, { color: theme.text.tertiary, fontFamily: typography.fontFamilySemiBold }]}>
+          {t('settings.group.accessibility')}
+        </Text>
         <Card style={styles.section}>
           <SectionHeader
             icon={<Type size={iconSize.lg} color={theme.primary[500]} />}
@@ -489,6 +548,7 @@ export default function SettingsScreen() {
             </View>
             <Toggle
               value={simpleModeEnabled}
+              accessibilityLabel={t('settings.simpleMode')}
               onValueChange={(v) => {
                 haptics.selection();
                 setSimpleModeEnabled(v);
@@ -564,6 +624,11 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: spacing.md,
   },
+  groupHeading: {
+    fontSize: typography.sizes.sm,
+    marginBottom: spacing.xs,
+    marginTop: spacing.xs,
+  },
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -603,6 +668,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.xs,
+  },
+  tabOrderButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   goalInputRow: {
     flexDirection: 'row',

@@ -182,7 +182,11 @@ export default function NotificationSettingsScreen() {
                 {t('notifications.enableNotifsDesc')}
               </Text>
             </View>
-            <Toggle value={settings.enabled} onValueChange={handleToggleEnabled} />
+            <Toggle
+              value={settings.enabled}
+              accessibilityLabel={t('notifications.enableNotifs')}
+              onValueChange={handleToggleEnabled}
+            />
           </View>
         </Card>
 
@@ -231,6 +235,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.morningSummaryEnabled}
+              accessibilityLabel={t('notifications.morningSummary')}
               onValueChange={async (v) => {
                 await updateSettings({ morningSummaryEnabled: v });
                 markNotificationsDirty();
@@ -265,6 +270,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.eveningReviewEnabled}
+              accessibilityLabel={t('notifications.eveningReview')}
               onValueChange={async (v) => {
                 await updateSettings({ eveningReviewEnabled: v });
                 markNotificationsDirty();
@@ -299,6 +305,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.overdueReminderEnabled}
+              accessibilityLabel={t('notifications.overdueReminder')}
               onValueChange={async (v) => {
                 await updateSettings({ overdueReminderEnabled: v });
                 markNotificationsDirty();
@@ -333,6 +340,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.dailyHabitReminderEnabled}
+              accessibilityLabel={t('notifications.habitReminders')}
               onValueChange={async (v) => {
                 await updateSettings({ dailyHabitReminderEnabled: v });
                 markNotificationsDirty();
@@ -367,6 +375,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.untimedTaskReminderEnabled ?? true}
+              accessibilityLabel={t('notifications.smartNudge')}
               onValueChange={async (v) => {
                 await updateSettings({ untimedTaskReminderEnabled: v });
                 markNotificationsDirty();
@@ -401,6 +410,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.weeklyBackupReminderEnabled ?? false}
+              accessibilityLabel={t('notifications.weeklyBackup')}
               onValueChange={async (v) => {
                 await updateSettings({ weeklyBackupReminderEnabled: v });
                 markNotificationsDirty();
@@ -438,6 +448,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.quietHoursEnabled}
+              accessibilityLabel={t('notifications.quietHours')}
               onValueChange={async (v) => {
                 await updateSettings({ quietHoursEnabled: v });
                 markNotificationsDirty();
@@ -486,6 +497,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.soundEnabled}
+              accessibilityLabel={t('notifications.sound')}
               onValueChange={async (v) => {
                 await updateSettings({ soundEnabled: v });
                 markNotificationsDirty();
@@ -507,6 +519,7 @@ export default function NotificationSettingsScreen() {
             </View>
             <Toggle
               value={settings.vibrationEnabled}
+              accessibilityLabel={t('notifications.vibration')}
               onValueChange={async (v) => {
                 await updateSettings({ vibrationEnabled: v });
                 markNotificationsDirty();
